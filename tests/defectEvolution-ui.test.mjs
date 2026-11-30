@@ -24,12 +24,12 @@ test('a defect opens its departmental monthly trend by bar, keyboard and legend,
     // JSDOM does not implement native modal display/focus handling.
     window.HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); this.querySelector('button').focus(); };
     window.HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
-    const row = (date, department, fields) => ({ id: `${date}-${department}-${JSON.stringify(fields)}`, production_date: date, department, client_name: 'Client A', good_qty: 100, scrap_qty: 0, note: '', ...fields });
+    const row = (date, department, fields) => ({ id: `${date}-${department}-${JSON.stringify(fields)}`, production_date: date, department, client_name: 'Client A', article_reference: 'ARTICLE-1', good_qty: 100, scrap_qty: 0, note: '', ...fields });
     const entries = [
       row('2026-10-27', 'Injection', { scrap_qty: 6, defect_breakdown: [{ type: 'Bavure', qty: 4 }, { type: 'Rayure', qty: 2 }] }),
       row('2026-10-27', 'Injection', { scrap_qty: 2, defect_type: 'Bavure' }),
       row('2026-10-26', 'Injection', { scrap_qty: 3, note: 'REPARTITION_DEFAUTS: [{"type":"Bavure","qty":3}]' }),
-      row('2026-10-25', 'Injection', { scrap_qty: 5, defect_type: 'Rayure' }),
+      row('2026-10-25', 'Injection', { article_reference: 'ARTICLE-2', scrap_qty: 5, defect_type: 'Rayure' }),
       row('2026-10-27', 'Assemblage', { scrap_qty: 90, defect_type: 'Bavure' }),
       row('2026-09-27', 'Injection', { scrap_qty: 50, defect_type: 'Bavure' }),
       row('2026-10-27', 'Injection', { client_name: 'Client B', scrap_qty: 1000, defect_type: 'Bavure' }),
@@ -51,10 +51,11 @@ test('a defect opens its departmental monthly trend by bar, keyboard and legend,
           export const ResponsiveContainer=({children})=>React.createElement('div',null,children);
           export const Bar=({shape})=>React.useContext(Rows).map((payload,index)=>shape ? React.createElement(React.Fragment,{key:index},shape({payload,x:index*40,y:0,width:30,height:100,fill:'#287fff'})) : null);
           export const Rectangle=({x,y,width,height,fill})=>React.createElement('rect',{x,y,width,height,fill});
-          export const Line=({children})=>React.createElement('g',null,children);
+          export const Line=({dataKey,children})=>React.createElement('g',{'data-line-key':dataKey},children);
+          export const YAxis=({domain})=>React.createElement('g',{'data-axis-domain':JSON.stringify(domain)});
           export const LabelList=({dataKey,formatter,className})=>React.useContext(Rows).map((day,index)=>React.createElement('text',{key:index,className},formatter ? formatter(day[dataKey]) : day[dataKey]));
           const Empty=()=>null;
-          export const Area=Empty,CartesianGrid=Empty,Cell=Empty,DefaultLegendContent=Empty,Legend=Empty,ReferenceLine=Empty,Tooltip=Empty,XAxis=Empty,YAxis=Empty;
+          export const Area=Empty,CartesianGrid=Empty,Cell=Empty,DefaultLegendContent=Empty,Legend=Empty,ReferenceLine=Empty,Tooltip=Empty,XAxis=Empty;
         ` }));
       } }],
     });
@@ -86,6 +87,8 @@ test('a defect opens its departmental monthly trend by bar, keyboard and legend,
     assert.equal(data[0].count, 0);
     assert.equal(data[26].totalScrap, 8);
     assert.equal(data[26].share, .75, 'Daily share uses daily scrap, not the monthly denominator');
+    assert.equal(dialog().querySelector('[data-line-key]').getAttribute('data-line-key'), 'share', 'Curve height and labels use the same percentage, even when lower quantities have higher shares');
+    assert.equal(dialog().querySelector('[data-axis-domain]').getAttribute('data-axis-domain'), '[0,1]', 'Percentage scale always runs from 0 to 100%');
     const pointLabels = dialog().querySelectorAll('.defect-percentage-label');
     const formatPercent = (value) => new Intl.NumberFormat('fr-FR', { style: 'percent', maximumFractionDigits: 0 }).format(value);
     assert.equal(pointLabels.length, 31, 'Every point, including zero days, has a percentage label');
@@ -117,6 +120,36 @@ test('a defect opens its departmental monthly trend by bar, keyboard and legend,
     await click(bar());
     assert.equal(dialog().querySelector('.defect-share-value').textContent, new Intl.NumberFormat('fr-FR', { style: 'percent' }).format(1));
     assert.equal(dialog().querySelector('.defect-share small').textContent, '1 000 sur 1 000 rebuts');
+    await click(dialog().querySelector('button'));
+    await selectClient('Client A');
+    const change = async (id, value) => act(async () => {
+      const element = document.getElementById(id);
+      const prototype = element.tagName === 'SELECT' ? window.HTMLSelectElement.prototype : window.HTMLInputElement.prototype;
+      Object.getOwnPropertyDescriptor(prototype, 'value').set.call(element, value);
+      element.dispatchEvent(new window.Event('change', { bubbles: true }));
+    });
+    await change('scrap-article', 'ARTICLE-1');
+    await click([...document.querySelectorAll('button')].find((button) => button.textContent === 'Période'));
+    await change('scrap-from', '2026-09-27');
+    await change('scrap-to', '2026-10-27');
+    const panel = document.querySelector('.defect-evolution-panel');
+    assert.match(panel.textContent, /Total des rebuts du 27\/09\/2026 au 27\/10\/2026 : 61/);
+    await click(bar());
+    assert.match(dialog().textContent, /ARTICLE-1/);
+    const periodData = JSON.parse(dialog().querySelector('[data-chart-rows]').getAttribute('data-chart-rows'));
+    assert.equal(periodData.length, 31);
+    assert.equal(periodData[0].count, 50);
+    assert.equal(periodData.at(-1).count, 6);
+    assert.equal(dialog().querySelector('dd').textContent, '59');
+    assert.equal(dialog().querySelector('.defect-share small').textContent, '59 sur 61 rebuts');
+    await click(dialog().querySelector('button'));
+    await change('scrap-to', '2026-09-01');
+    assert.ok(document.getElementById('scrap-period-error'));
+    assert.equal(panel.querySelector('[data-chart-rows]'), null, 'Invalid periods never display stale results');
+    await click([...panel.querySelectorAll('button')].find((button) => button.textContent === 'Cumul'));
+    const monthlyData = JSON.parse(panel.querySelector('[data-chart-rows]').getAttribute('data-chart-rows'));
+    assert.equal(monthlyData[24].total, 0, 'Cumulative mode respects the article filter');
+    assert.equal(monthlyData[26].total, 8);
     assert.deepEqual(JSON.parse(localStorage.getItem('production_entries')), entries, 'Viewing trends never changes stored records');
   } finally {
     if (root) await act(async () => root.unmount());

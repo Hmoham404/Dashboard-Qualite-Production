@@ -45,15 +45,15 @@ export default function DefectEvolutionDialog({ selection, data, totalScrap = 0,
     <section className="defect-evolution-window">
       <header className="defect-evolution-head">
         <div>
-          <p className="defect-evolution-context">{t(selection.department)} · {monthLabel}</p>
+          <p className="defect-evolution-context">{t(selection.department)} · {monthLabel}{selection.article ? ` · ${selection.article}` : ''}</p>
           <h2 id="defect-evolution-title">{t('Évolution du défaut')} — {t(selection.type)}</h2>
         </div>
         <button type="button" className="icon-only" onClick={onClose} autoFocus aria-label={t('Fermer')}><X size={20} /></button>
       </header>
       <div className="defect-evolution-content">
-        <p id="defect-evolution-description" className="chart-instruction">{t('Quantité de ce défaut par jour dans le département sélectionné, sur le mois affiché.')}</p>
+        <p id="defect-evolution-description" className="chart-instruction">{t('Part de ce défaut dans les rebuts de chaque jour, sur une échelle de 0 à 100 %.')}</p>
         <dl className="defect-evolution-summary">
-          <div><dt>{t('Total du mois')}</dt><dd>{total.toLocaleString(locale)}</dd></div>
+          <div><dt>{t(selection.from ? 'Total de la période' : 'Total du mois')}</dt><dd>{total.toLocaleString(locale)}</dd></div>
           <div className="defect-share"><dt>{t('Part des rebuts totaux')}</dt><dd><span className="defect-share-value">{share}</span><small>{t('{defect} sur {total} rebuts', { defect: total.toLocaleString(locale), total: totalScrap.toLocaleString(locale) })}</small></dd></div>
           <div><dt>{t('Maximum journalier')}</dt><dd>{(peak?.count || 0).toLocaleString(locale)}<small>{peak ? formatDate(peak.date) : '—'}</small></dd></div>
           <div><dt>{t('Jours avec ce défaut')}</dt><dd>{daysWithDefect.toLocaleString(locale)}</dd></div>
@@ -64,7 +64,7 @@ export default function DefectEvolutionDialog({ selection, data, totalScrap = 0,
             <ComposedChart data={data} margin={{ top: 32, right: 28, bottom: 12, left: 0 }}>
               <CartesianGrid stroke="#dbe5f2" vertical={false} />
               <XAxis dataKey="date" minTickGap={26} tickFormatter={(date) => new Date(`${date}T12:00:00`).toLocaleDateString(locale, { day: '2-digit', month: '2-digit' })} />
-              <YAxis allowDecimals={false} domain={[0, 'auto']} tickFormatter={(value) => Number(value).toLocaleString(locale)} />
+              <YAxis domain={[0, 1]} ticks={[0, .2, .4, .6, .8, 1]} allowDataOverflow tickFormatter={formatPointShare} />
               <Tooltip content={({ active, payload, label }) => {
                 const day = payload?.[0]?.payload;
                 return active && day ? <div className="chart-tooltip">
@@ -74,8 +74,8 @@ export default function DefectEvolutionDialog({ selection, data, totalScrap = 0,
                   <div>{t('Part du défaut dans les rebuts du jour')}: {formatShare(day.share)}</div>
                 </div> : null;
               }} />
-              <ReferenceLine x={selection.date} stroke="#60738b" strokeDasharray="4 4" />
-              <Line type="linear" dataKey="count" name={t(selection.type)} stroke={selection.color} strokeWidth={3}
+              {selection.date && <ReferenceLine x={selection.date} stroke="#60738b" strokeDasharray="4 4" />}
+              <Line type="linear" dataKey="share" name={t(selection.type)} stroke={selection.color} strokeWidth={3}
                 dot={{ r: 4, strokeWidth: 2, fill: '#fff' }} activeDot={{ r: 6 }} connectNulls={false} isAnimationActive={false}>
                 <LabelList className="defect-percentage-label" dataKey="share" position="top" offset={10} formatter={formatPointShare}
                   fontSize={10} fontWeight={700} fill="#24466e" stroke="#fff" strokeWidth={3} paintOrder="stroke" />

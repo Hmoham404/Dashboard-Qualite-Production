@@ -10,6 +10,7 @@ import LotReportIndex from './LotReportIndex.jsx';
 import WorkspaceNavigation from './WorkspaceNavigation.jsx';
 import { SiteMeetingButton } from './SiteMeetingFrame.jsx';
 import { userMessage } from './userMessage.js';
+import InstallAppButton from './InstallAppButton.jsx';
 
 function blankInspection(department, date, context = {}) {
   return { department, inspection_date: date, work_order: '', product_reference: '', client_name: '', lot_number: '',
@@ -22,6 +23,7 @@ export default function LotWorkspacePage({ client = null, readOnly = false, view
   const [analysisDateOverride, setAnalysisDateOverride] = useState(null);
   const [form, setForm] = useState(() => blankInspection(initialDepartment, entryDateForMonth(initialMonth || today.slice(0, 7), today)));
   const [rows, setRows] = useState([]);
+  const [showAllControls, setShowAllControls] = useState(false);
   const [pending, setPending] = useState([]);
   const [mode, setMode] = useState('loading');
   const [reloadCount, setReloadCount] = useState(0);
@@ -60,6 +62,8 @@ export default function LotWorkspacePage({ client = null, readOnly = false, view
 
   const visibleRows = useMemo(() => rows.filter((row) => row.department === form.department && row.inspection_date.startsWith(`${month}-`))
     .sort((a, b) => b.inspection_date.localeCompare(a.inspection_date) || String(b.created_at).localeCompare(String(a.created_at))), [rows, form.department, month]);
+  useEffect(() => { setShowAllControls(false); }, [month, form.department]);
+  const displayedControls = showAllControls ? visibleRows : visibleRows.slice(0, 2);
   const totals = useMemo(() => lotTotals(visibleRows), [visibleRows]);
   const trend = useMemo(() => lotTrend(visibleRows, month), [visibleRows, month]);
   const dailySummary = useMemo(() => lotDailySummary(rows, analysisDate, form.department), [rows, analysisDate, form.department]);
@@ -127,7 +131,7 @@ export default function LotWorkspacePage({ client = null, readOnly = false, view
   return <main className="lot-page">
     <header className="lot-page-header">
       <div className="lot-heading"><span className="lot-brand"><Package size={20} />LOT</span><div><h1>{t(view === 'reports' ? 'Rapports d’anomalie' : 'Contrôle des lots')}</h1><p>{t(view === 'reports' ? readOnly ? 'Consultez les rapports d’anomalie du mois.' : 'Retrouvez les rapports enregistrés et les lots NOK à documenter.' : 'Suivi des décisions et des quantités par département.')}</p></div></div>
-      <div className="workspace-header-actions"><a href="#"><ArrowLeft size={18} />{t('Retour au tableau de bord')}</a><SiteMeetingButton /></div>
+      <div className="workspace-header-actions"><a href="#"><ArrowLeft size={18} />{t('Retour au tableau de bord')}</a>{!readOnly && <InstallAppButton t={t} />}<SiteMeetingButton /></div>
       <WorkspaceNavigation current={view} t={t} />
     </header>
 
@@ -173,7 +177,7 @@ export default function LotWorkspacePage({ client = null, readOnly = false, view
               <td><input id="lot-inspector" aria-label={t('Nom du qualiticien')} value={form.inspector_name} disabled={!canSave} onChange={(event) => update('inspector_name', event.target.value)} /></td>
               <td><div className="lot-draft-actions"><span className="lot-draft-marker">{t(editingId ? 'Modification' : 'Saisie')}</span>{form.decision === 'NOK' && <button className="lot-anomaly-button" type="button" disabled={!canSave} onClick={(event) => saveInspection(event, true)}><FileText size={15} />{t('Rapport d’anomalie')}</button>}</div></td>
             </tr>}
-            {visibleRows.map((row) => <tr key={row.id} className={row.id === editingId ? 'lot-editing-row' : ''}>
+            {displayedControls.map((row) => <tr key={row.id} className={row.id === editingId ? 'lot-editing-row' : ''}>
               <td><strong>{row.lot_number}</strong><small className="lot-row-context">{formatDate(row.inspection_date)} · {row.work_order}<br />{row.product_reference} · {row.client_name}</small></td>
               <td>{row.lot_qty.toLocaleString(locale)}</td><td>{row.sample_qty.toLocaleString(locale)}</td>
               <td><span className={`lot-decision-badge ${row.decision === 'OK' ? 'lot-is-ok' : 'lot-is-nok'}`}>{row.decision === 'OK' ? <CheckCircle2 size={15} /> : <ShieldAlert size={15} />}{row.decision}</span></td>
@@ -186,6 +190,11 @@ export default function LotWorkspacePage({ client = null, readOnly = false, view
           </tbody>
         </table>
       </div>
+      {visibleRows.length > 2 && <div className="incomplete-actions">
+        <button type="button" aria-expanded={showAllControls} onClick={() => setShowAllControls((current) => !current)}>
+          {showAllControls ? t('Afficher les 2 derniers contrôles') : t('Afficher la suite ({count})', { count: (visibleRows.length - 2).toLocaleString(locale) })}
+        </button>
+      </div>}
       {!readOnly && <><div className="lot-entry-footer"><p>{t('L’action et le défaut sont obligatoires uniquement pour une décision NOK.')}</p><div>{editingId && <button type="button" disabled={busy} onClick={newInspection}>{t('Annuler')}</button>}<button className="lot-save-button" type="submit" disabled={!canSave}><Save size={17} />{t(saving ? 'Enregistrement…' : 'Enregistrer le contrôle')}</button></div></div>
       {missingFields.length > 0 && <div className="lot-feedback lot-feedback-error" role="alert"><strong>{t('Champs à vérifier')}</strong><ul>{missingFields.map((field) => <li key={field}>{t(field)}</li>)}</ul></div>}
       {notice && <p className="lot-feedback lot-feedback-success" role="status">{t(notice)}</p>}</>}
@@ -235,12 +244,10 @@ export default function LotWorkspacePage({ client = null, readOnly = false, view
           <Tooltip labelFormatter={formatDate} formatter={(value, name) => [Number(value).toLocaleString(locale), name]} />
           <Legend />
           <Line dataKey="controlled" name={t('Quantité contrôlée')} type="linear" stroke="#2462a0" strokeWidth={3} dot={{ r: 3 }} isAnimationActive={false} />
-          <Line dataKey="conforming" name={t('Quantité conforme')} type="linear" stroke="#16945b" strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
-          <Line dataKey="blocked" name={t('Quantité bloquée')} type="linear" stroke="#dc3545" strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
         </ComposedChart>
       </ResponsiveContainer>}
     </section>
-    <LotDefectPareto rows={visibleRows} department={form.department} monthLabel={monthLabel} mode={mode} t={t} locale={locale} />
+    <LotDefectPareto rows={rows} department={form.department} departmentOptions={departments} month={month} today={today} monthLabel={monthLabel} mode={mode} t={t} locale={locale} />
     </>}
   </main>;
 }

@@ -95,5 +95,8 @@ export async function createAnomalyReportPdf(report, { fontBytes } = {}) {
 
 export async function downloadAnomalyReport(report) {
   const doc = await createAnomalyReportPdf(report);
-  await doc.save(`rapport_anomalie_${anomalyReportNumber(report)}.pdf`, { returnPromise: true });
+  const filename = `rapport_anomalie_${anomalyReportNumber(report)}.pdf`;
+  const { isNativeApp, shareNativeFile } = await import('./nativeDownloads.js');
+  if (isNativeApp()) await shareNativeFile(doc.output('datauristring').split(',')[1], filename);
+  else await doc.save(filename, { returnPromise: true });
 }

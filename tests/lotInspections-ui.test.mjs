@@ -76,7 +76,7 @@ test('LOT saves OK/NOK controls, edits decisions, persists on reload and transfe
     assert.deepEqual(totals(), [1, 100, 100, 0]);
     assert.equal(JSON.parse(localStorage.getItem(lotStorageKey))[0].defect, 'Rayure');
     const pareto = () => JSON.parse(document.querySelector('.lot-pareto-analysis [data-lot-trend]').getAttribute('data-lot-trend'));
-    assert.deepEqual(pareto(), [{ defect: 'Rayure', lots: 1, cumulativePercent: 100 }]);
+    assert.deepEqual(pareto(), [{ defect: 'Rayure', count: 1, cumulativePercent: 100 }]);
     for (const [id, value] of [['lot-number', 'LOT-2'], ['lot-quantity', '200'], ['lot-sample', '20'], ['lot-decision', 'NOK'], ['lot-defect', 'Bavure']]) await change(id, value);
     assert.equal(document.getElementById('lot-action').disabled, false);
     assert.ok(document.querySelector('.lot-entry-row .lot-anomaly-button'), 'Selecting NOK exposes the report button directly in the draft actions');
@@ -99,7 +99,7 @@ test('LOT saves OK/NOK controls, edits decisions, persists on reload and transfe
     }
     await act(async () => document.querySelector('.anomaly-report-page header button').click());
     assert.deepEqual(totals(), [2, 300, 100, 200]);
-    assert.deepEqual(pareto().map(({ defect, lots }) => [defect, lots]), [['Bavure', 1], ['Rayure', 1]], 'Pareto includes both OK and NOK defects');
+    assert.deepEqual(pareto().map(({ defect, count }) => [defect, count]), [['Bavure', 1], ['Rayure', 1]], 'Pareto includes both OK and NOK defects');
     assert.deepEqual(dailyValues(), [[2, 1, 1], [300, 100, 200]]);
     const dailyCharts = [...document.querySelectorAll('[data-lot-daily]')].map((node) => JSON.parse(node.getAttribute('data-lot-daily')));
     assert.deepEqual(dailyCharts.map((chart) => chart.map(({ value }) => value)), [[2, 1, 1], [300, 100, 200]], 'Both histograms receive their own units');

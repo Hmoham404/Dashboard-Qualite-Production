@@ -20,6 +20,46 @@ export function readLanguage(storage) {
 // French source keys keep stored department/defect identifiers independent of display language.
 // Columns: French | English | Arabic | Simplified Chinese | Italian.
 const rows = `
+Qualité & Production|Quality & Production|الجودة والإنتاج|质量与生产|Qualità e Produzione
+Installer l’application|Install the app|تثبيت التطبيق|安装应用|Installa l’app
+Application installée|App installed|التطبيق مثبت|应用已安装|App installata
+Votre application mobile|Your mobile app|تطبيقك للجوال|您的移动应用|La tua app mobile
+Retrouvez vos tableaux de bord et vos contrôles depuis l’écran d’accueil de votre téléphone.|Access dashboards and inspections from your phone’s home screen.|افتح لوحات المعلومات والفحوصات من شاشة هاتفك الرئيسية.|从手机主屏幕访问看板和检查。|Accedi a dashboard e controlli dalla schermata iniziale del telefono.
+Installer sur cet appareil|Install on this device|تثبيت على هذا الجهاز|在此设备上安装|Installa su questo dispositivo
+L’application est déjà installée sur cet appareil.|The app is already installed on this device.|التطبيق مثبت بالفعل على هذا الجهاز.|此设备已安装应用。|L’app è già installata su questo dispositivo.
+Ajoutez l’application à votre écran d’accueil.|Add the app to your home screen.|أضف التطبيق إلى شاشتك الرئيسية.|将应用添加到主屏幕。|Aggiungi l’app alla schermata iniziale.
+Installer maintenant|Install now|تثبيت الآن|立即安装|Installa ora
+Installation…|Installing…|جارٍ التثبيت…|安装中…|Installazione…
+Dans Safari : Partager, puis Sur l’écran d’accueil.|In Safari: Share, then Add to Home Screen.|في Safari: مشاركة ثم إضافة إلى الشاشة الرئيسية.|在 Safari 中：共享，然后添加到主屏幕。|In Safari: Condividi, poi Aggiungi a Home.
+Dans le menu du navigateur, choisissez Installer l’application ou Ajouter à l’écran d’accueil.|In your browser menu, choose Install app or Add to Home Screen.|من قائمة المتصفح، اختر تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية.|在浏览器菜单中，选择安装应用或添加到主屏幕。|Nel menu del browser, scegli Installa app o Aggiungi a Home.
+Version Android|Android version|نسخة Android|Android 版本|Versione Android
+Téléchargez le fichier APK pour installer l’application sur un téléphone Android.|Download the APK to install the app on an Android phone.|نزّل ملف APK لتثبيت التطبيق على هاتف Android.|下载 APK 以在 Android 手机上安装应用。|Scarica l’APK per installare l’app su un telefono Android.
+Télécharger APK|Download APK|تنزيل APK|下载 APK|Scarica APK
+Une connexion Internet reste nécessaire pour consulter et enregistrer les données partagées.|An Internet connection is still required to view and save shared data.|يلزم الاتصال بالإنترنت لعرض البيانات المشتركة وحفظها.|查看和保存共享数据仍需要互联网连接。|È necessaria una connessione Internet per consultare e salvare i dati condivisi.
+L’installation est indisponible. Utilisez le menu de votre navigateur.|Installation is unavailable. Use your browser menu.|التثبيت غير متاح. استخدم قائمة المتصفح.|安装不可用。请使用浏览器菜单。|Installazione non disponibile. Usa il menu del browser.
+Afficher les 2 dernières opérations|Show the latest 2 operations|عرض آخر عمليتين|显示最近两条操作|Mostra le ultime 2 operazioni
+Part de ce défaut dans les rebuts de chaque jour, sur une échelle de 0 à 100 %.|This defect’s share of each day’s scrap, on a scale from 0 to 100%.|نسبة هذا العيب من مرفوضات كل يوم على مقياس من 0 إلى 100٪.|此缺陷占每日报废的比例，范围为 0 至 100%。|Quota di questo difetto negli scarti di ogni giorno, su una scala da 0 a 100%.
+Nombre de défauts|Number of defects|عدد العيوب|缺陷数量|Numero di difetti
+Couleurs selon la quantité de défauts :|Colors by defect quantity:|الألوان حسب كمية العيوب:|颜色按缺陷数量：|Colori secondo la quantità di difetti:
+Quantités de défauts des lots OK et NOK, classées par ordre décroissant. Exemple : 1 frottement / 7 rayures donne 1 frottement et 7 rayures. Sans quantité précisée, le défaut compte pour 1.|Defect quantities from OK and NOK lots, ranked in descending order. Example: 1 scuff / 7 scratches means 1 scuff and 7 scratches. A defect without a quantity counts as 1.|كميات العيوب في دفعات OK وNOK مرتبة تنازليًا. مثال: 1 احتكاك / 7 خدوش يعني احتكاكًا واحدًا و7 خدوش. العيب دون كمية يُحسب 1.|OK 和 NOK 批次的缺陷数量，按降序排列。例如：1 处摩擦 / 7 处划痕表示 1 处摩擦和 7 处划痕。未指定数量的缺陷按 1 计。|Quantità di difetti dei lotti OK e NOK in ordine decrescente. Esempio: 1 sfregamento / 7 graffi indica 1 sfregamento e 7 graffi. Senza quantità specificata, il difetto vale 1.
+Afficher les 2 derniers contrôles|Show the latest 2 inspections|عرض آخر فحصين|显示最近两次检查|Mostra gli ultimi 2 controlli
+Afficher la suite ({count})|Show remaining ({count})|عرض البقية ({count})|显示其余（{count}）|Mostra gli altri ({count})
+Aucun défaut renseigné pour cette sélection.|No defects recorded for this selection.|لا توجد عيوب مسجلة لهذا التحديد.|当前筛选下无已记录缺陷。|Nessun difetto registrato per questa selezione.
+Rebuts par jour|Scrap per day|المرفوضات يوميًا|每日报废|Scarti per giorno
+Période|Period|الفترة|期间|Periodo
+Date de début|Start date|تاريخ البداية|开始日期|Data di inizio
+Date de fin|End date|تاريخ النهاية|结束日期|Data di fine
+Date à analyser|Analysis date|تاريخ التحليل|分析日期|Data da analizzare
+Période du Pareto|Pareto period|فترة باريتو|帕累托期间|Periodo del Pareto
+J-1|D-1|اليوم السابق|前一天|G-1
+Cumul|Monthly total|المجموع الشهري|月度合计|Totale mensile
+Choisissez une période valide : la date de fin doit suivre la date de début.|Choose a valid period: the end date must be on or after the start date.|اختر فترة صحيحة: يجب ألا يسبق تاريخ النهاية تاريخ البداية.|请选择有效期间：结束日期不得早于开始日期。|Scegli un periodo valido: la data di fine deve coincidere o seguire quella di inizio.
+Total des rebuts du {from} au {to} : {total} — détail par type de défaut.|Total scrap from {from} to {to}: {total} — breakdown by defect.|إجمالي المرفوضات من {from} إلى {to}: {total} — حسب نوع العيب.|{from} 至 {to} 报废总数：{total} — 按缺陷类型。|Scarti dal {from} al {to}: {total} — dettaglio per difetto.
+Total des rebuts le {date} : {total} — détail par type de défaut.|Total scrap on {date}: {total} — breakdown by defect.|إجمالي المرفوضات في {date}: {total} — حسب نوع العيب.|{date} 报废总数：{total} — 按缺陷类型。|Scarti del {date}: {total} — dettaglio per difetto.
+Cliquez sur un défaut pour voir son évolution sur la période.|Click a defect to see its trend over the period.|انقر على عيب لرؤية تطوره خلال الفترة.|点击缺陷查看期间趋势。|Fai clic su un difetto per vederne l’andamento nel periodo.
+Aucun rebut pour cette sélection.|No scrap matches this selection.|لا مرفوضات لهذا التحديد.|当前筛选下无报废。|Nessuno scarto per questa selezione.
+Quantité de ce défaut par jour sur la période sélectionnée.|Daily quantity of this defect over the selected period.|الكمية اليومية لهذا العيب خلال الفترة المحددة.|所选期间内此缺陷的每日数量。|Quantità giornaliera di questo difetto nel periodo selezionato.
+Total de la période|Period total|إجمالي الفترة|期间合计|Totale del periodo
 Enregistrer|Save|حفظ|保存|Salva
 Réclamations clients|Customer complaints|شكاوى العملاء|客户投诉|Reclami clienti
 Calendrier et registre mensuel · tous clients et départements.|Monthly calendar and register · all customers and departments.|تقويم وسجل شهري · جميع العملاء والأقسام.|月度日历及记录 · 所有客户和部门。|Calendario e registro mensile · tutti i clienti e reparti.

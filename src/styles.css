@@ -127,7 +127,7 @@
 .lot-pareto-total { display: grid; gap: 4px; margin: 0; }
 .lot-pareto-total dt { color: #64778c; font-size: .8rem; }
 .lot-pareto-total dd { margin: 0; color: #2462a0; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.lot-pareto-chart-scroll { overflow-x: auto; }
+.lot-pareto-chart-scroll { overflow-x: auto; max-width: 100%; }
 .lot-pareto-details { margin-top: 14px; border-top: 1px solid #d6e1eb; }
 .lot-pareto-details summary { padding: 12px 0; color: #31527a; cursor: pointer; font-size: .82rem; }
 .lot-pareto-details summary:focus-visible { outline: 2px solid #2462a0; outline-offset: 3px; }
@@ -136,6 +136,8 @@
 .lot-pareto-details th:nth-child(1) { width: 60%; }
 .lot-pareto-details th:nth-child(2), .lot-pareto-details th:nth-child(3) { width: 20%; }
 .lot-pareto-details td { text-align: end; font-variant-numeric: tabular-nums; }
+.lot-pareto-details tbody th { white-space: normal; overflow-wrap: anywhere; }
+.lot-defect-color { display: inline-block; width: 10px; height: 10px; margin-inline-end: 8px; border-radius: 2px; vertical-align: baseline; }
 .sorting-heading, .sorting-detail-heading { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 14px; }
 .sorting-heading h2 { margin: 0; font-size: 1rem; }
 .sorting-help { margin: 8px 0; color: #60738b; font-size: .82rem; line-height: 1.6; }
@@ -1029,13 +1031,38 @@ h2 {
 .incomplete-actions button {
   min-height: 36px;
   padding: 0 16px;
-  border: 1px solid #bfd3ec;
+  border: 1px solid #dc83ad;
   border-radius: 7px;
-  background: #f5f9ff;
-  color: #174a83;
+  background: #fce7f1;
+  color: #9d235c;
   font-weight: 700;
   cursor: pointer;
 }
+
+.incomplete-actions button:hover { background: #f8cfe2; border-color: #c95389; }
+.incomplete-actions button:focus-visible { outline: 3px solid #c95389; outline-offset: 3px; }
+
+.install-app-button, .install-apk-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 9px 14px; border: 1px solid #dc83ad; border-radius: 8px; background: #fce7f1; color: #9d235c; font: inherit; font-size: .82rem; font-weight: 700; text-decoration: none; cursor: pointer; }
+.install-app-button:hover, .install-apk-button:hover { background: #f8cfe2; }
+.install-app-dialog { box-sizing: border-box; width: min(520px, calc(100% - 24px)); max-height: calc(100dvh - 32px); padding: 24px; overflow-y: auto; border: 1px solid #dbe5f2; border-radius: 18px; color: #17364c; background: #fff; box-shadow: 0 24px 80px #17364c33; }
+.install-app-dialog::backdrop { background: #102a43aa; }
+.install-app-heading { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
+.install-app-heading h2 { font-size: 1.3rem; margin: 6px 0 16px; color: #062b60; }
+.install-app-eyebrow { font-size: .75rem; color: #9d235c; font-weight: 700; }
+.install-app-dialog p { font-size: .88rem; line-height: 1.65; color: #526a7b; }
+.install-app-option { display: flex; align-items: flex-start; gap: 14px; padding: 18px 0; border-bottom: 1px solid #e1e8ef; }
+.install-app-option > svg { flex-shrink: 0; margin-top: 2px; color: #9d235c; }
+.install-app-option h3 { margin: 0; color: #17364c; font-size: 1rem; }
+.install-app-option p { margin: 8px 0 12px; }
+.install-app-dialog .install-app-note { font-size: .77rem; margin-bottom: 0; }
+@media (display-mode: standalone) { body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); } }
+@media (max-width: 600px) {
+  .install-app-dialog { padding: 20px; }
+  .install-apk-button, .install-app-option .primary { width: 100%; box-sizing: border-box; }
+  .status-strip { flex-wrap: wrap; }
+  .workspace-header-actions { flex-wrap: wrap; }
+}
+@media print { .install-app-button, .install-app-dialog { display: none !important; } }
 
 .state-pill {
   display: inline-flex;
@@ -1747,7 +1774,8 @@ tr:nth-child(even) td { background: #f8fafb; }
 }
 
 .defect-pareto-controls > label {
-  width: min(100%, 260px);
+  flex: 1 1 170px;
+  min-width: 0;
   gap: 5px;
   color: #60738b;
   font-size: .82rem;
@@ -1763,6 +1791,7 @@ tr:nth-child(even) td { background: #f8fafb; }
 
 .defect-mode-toggle {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 

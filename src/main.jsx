@@ -46,6 +46,7 @@ import { scrapTargetsByDepartment, scrapRateColors, scrapRateStatus, scrapRateGr
 import { localDateKey, monthBounds, monthDates, rowsForMonth, entryDateForMonth, buildMonthSnapshot, isMonthClosed, assertLocalMonthsOpen, readAllRows } from './monthly.js';
 import { buildMonthlyWorkbook } from './monthlyExport.js';
 import { buildDefectEvolution } from './defectEvolution.js';
+import { analysisDates, buildScrapDetails, filterScrapArticles, scrapArticleOptions } from './scrapAnalysis.js';
 import DefectEvolutionDialog, { DefectBar } from './DefectEvolutionDialog.jsx';
 import { extractArticleReference, extractClientName, extractQualityNote, buildQualityNote } from './qualityNote.js';
 import { filterProductionByClient, productionClientKey, productionClients } from './productionFilters.js';
@@ -55,6 +56,7 @@ import SiteMeetingFrame, { SiteMeetingButton } from './SiteMeetingFrame.jsx';
 import WorkspaceNavigation from './WorkspaceNavigation.jsx';
 import { userMessage } from './userMessage.js';
 import CustomerComplaints from './CustomerComplaints.jsx';
+import InstallAppButton from './InstallAppButton.jsx';
 
 const defectColors = ['#287fff', '#ff8124', '#20a77a', '#a855f7', '#e23d3d', '#0891b2', '#d8a80e'];
 
@@ -454,6 +456,10 @@ function App() {
   const [complaintError, setComplaintError] = useState('');
   const [complaintDeleteCandidate, setComplaintDeleteCandidate] = useState(null);
   const [defectParetoMode, setDefectParetoMode] = useState('cumulative');
+  const [scrapArticle, setScrapArticle] = useState('');
+  const [scrapPeriod, setScrapPeriod] = useState(null);
+  const scrapRange = scrapPeriod || selectedBounds;
+  const scrapRangeValid = useMemo(() => analysisDates(scrapRange.from, scrapRange.to).length > 0, [scrapRange.from, scrapRange.to]);
   const [selectedDefect, setSelectedDefect] = useState(null);
   const [defectParetoDate, setDefectParetoDate] = useState(() => {
     const yesterday = new Date();
@@ -467,7 +473,7 @@ function App() {
   const [deleteCandidate, setDeleteCandidate] = useState(null);
   const [serviceMode, setServiceMode] = useState('production');
   const [filters, setFilters] = useState({ ...selectedBounds, machine: 'Tous', reference: 'Tous', workOrder: 'Tous', client: '' });
-  useEffect(() => { setSelectedDefect(null); }, [activeDept, selectedMonth, filters.client]);
+  useEffect(() => { setSelectedDefect(null); }, [activeDept, selectedMonth, filters.client, scrapArticle, defectParetoMode, scrapRange.from, scrapRange.to, defectParetoDate]);
   const [form, setForm] = useState({
     id: '',
     production_date: defaultEntryDate,
@@ -727,26 +733,20 @@ function App() {
     return buckets;
   }, [clientEntries, activeDept, locale, selectedMonth, currentMonth, today, selectedBounds.to]);
 
+  const scrapDepartmentRows = useMemo(() => clientEntries.filter((row) => row.department === activeDept), [clientEntries, activeDept]);
+  const scrapReferences = useMemo(() => scrapArticleOptions(scrapDepartmentRows), [scrapDepartmentRows]);
+  const scrapRows = useMemo(() => filterScrapArticles(scrapDepartmentRows, scrapArticle), [scrapDepartmentRows, scrapArticle]);
+  const scrapClientOptions = useMemo(() => productionClients(entries), [entries]);
   const defectPareto = useMemo(() => {
-    const departmentRows = monthEntries.filter((row) => row.department === activeDept);
+    const departmentRows = rowsForMonth(scrapRows, selectedMonth);
     const defectsByDate = new Map();
 
-    if (defectParetoMode === 'j1') {
-      const selectedDate = defectParetoDate;
-      const rows = departmentRows.filter((row) => row.production_date === selectedDate);
-      const details = new Map();
-      rows.forEach((row) => scrapDefectEntries(row).forEach(([name, quantity]) => {
-        if (quantity <= 0) return;
-        const type = name || 'Autres';
-        details.set(type, (details.get(type) || 0) + quantity);
-      }));
-      const data = [...details].map(([type, count]) => ({ type, count })).sort((a, b) => b.count - a.count);
-      const total = data.reduce((sum, item) => sum + item.count, 0);
+    if (defectParetoMode !== 'cumulative') {
+      const from = defectParetoMode === 'period' ? scrapRange.from : defectParetoDate;
+      const to = defectParetoMode === 'period' ? scrapRange.to : defectParetoDate;
       return {
-        date: selectedDate,
-        total,
-        hasEntries: rows.length > 0,
-        data,
+        date: defectParetoMode === 'j1' ? defectParetoDate : undefined,
+        ...buildScrapDetails(scrapRows, from, to, scrapDefectEntries),
       };
     }
 
@@ -755,17 +755,19 @@ function App() {
     });
     const data = selectedDates.map((date) => ({ date, total: defectsByDate.get(date) || 0 }));
     return { data };
-  }, [monthEntries, activeDept, defectParetoMode, defectParetoDate, selectedDates]);
+  }, [scrapRows, selectedMonth, defectParetoMode, defectParetoDate, selectedDates, scrapRange.from, scrapRange.to]);
 
   const machinesForDept = machines.filter((machine) => machine.department === form.department || !machine.department);
   const defectEvolution = useMemo(() => selectedDefect
-    ? buildDefectEvolution(monthEntries, selectedDefect, scrapDefectEntries, scrapQuantityForRow) : [], [monthEntries, selectedDefect]);
+    ? buildDefectEvolution(scrapRows, selectedDefect, scrapDefectEntries, scrapQuantityForRow) : [], [scrapRows, selectedDefect]);
   const defectEvolutionTotalScrap = useMemo(() => defectEvolution.reduce((sum, day) => sum + day.totalScrap, 0), [defectEvolution]);
 
   function openDefectEvolution(type, trigger) {
     const index = defectPareto.data.findIndex((item) => item.type === type);
     if (index < 0) return;
-    setSelectedDefect({ type, department: activeDept, month: selectedMonth, date: defectPareto.date, color: defectColors[index % defectColors.length], trigger });
+    setSelectedDefect({ type, department: activeDept, month: selectedMonth, date: defectPareto.date,
+      ...(defectParetoMode === 'period' ? { from: scrapRange.from, to: scrapRange.to } : {}),
+      article: scrapArticle, color: defectColors[index % defectColors.length], trigger });
   }
   const referencesForDept = references.filter((ref) => ref.family === form.department || !ref.family);
   const articleReferences = useMemo(() => {
@@ -1033,8 +1035,12 @@ function App() {
     });
   }
 
-  function downloadMonthArchive(snapshot, closedAt = null) {
-    XLSX.writeFile(buildMonthlyWorkbook(snapshot, { month: selectedMonth, closedAt, t }), `bilan_${selectedMonth}.xlsx`);
+  async function downloadMonthArchive(snapshot, closedAt = null) {
+    const workbook = buildMonthlyWorkbook(snapshot, { month: selectedMonth, closedAt, t });
+    const filename = `bilan_${selectedMonth}.xlsx`;
+    const { isNativeApp, shareNativeFile } = await import('./nativeDownloads.js');
+    if (isNativeApp()) await shareNativeFile(XLSX.write(workbook, { type: 'base64', bookType: 'xlsx' }), filename);
+    else XLSX.writeFile(workbook, filename);
   }
 
   async function exportExcel() {
@@ -1050,10 +1056,10 @@ function App() {
           archive = localRead('monthly_closures', []).find((row) => row.month === selectedClosure.month);
         }
         if (!archive?.snapshot) throw new Error(t('Archive indisponible. Actualisez les données.'));
-        downloadMonthArchive(archive.snapshot, archive.closed_at);
+        await downloadMonthArchive(archive.snapshot, archive.closed_at);
       } else {
         if (!archiveReady) throw new Error(t('Attendez la fin du chargement ou actualisez les données.'));
-        downloadMonthArchive(currentMonthSnapshot());
+        await downloadMonthArchive(currentMonthSnapshot());
       }
     } catch (error) {
       setMonthExportError(error.message);
@@ -1083,7 +1089,7 @@ function App() {
       setClosures((rows) => [...rows.filter((row) => row.month !== archive.month), { month: archive.month, closed_at: archive.closed_at }]);
       setShowCloseMonth(false);
       setReloadCount((count) => count + 1);
-      downloadMonthArchive(archive.snapshot, archive.closed_at);
+      await downloadMonthArchive(archive.snapshot, archive.closed_at);
     } catch (error) {
       setMonthExportError(`${closed ? `${t('Mois clôturé. Vous pouvez réessayer l’export Excel.')} ` : ''}${error.message}`);
     } finally {
@@ -1146,6 +1152,7 @@ function App() {
           </div>
         </div>
         <div className="status-strip">
+          {!meetingMode && <InstallAppButton t={t} />}
           <SiteMeetingButton />
           <LanguageSwitcher language={language} onChange={setLanguage} t={t} />
           <button className="history-top-button" type="button" onClick={() => setShowHistoryWindow(true)}><History size={18} />{t("Historique")}</button>
@@ -1357,7 +1364,7 @@ function App() {
         <CustomerComplaints rows={customerComplaints} month={selectedMonth} today={today} ready={extraDataReady.complaints} error={complaintError}
           canWrite={!monthLocked && Boolean(supabase) && !complaintSaving} readOnly={meetingMode} onAdd={openCustomerComplaintForm}
           onDelete={setComplaintDeleteCandidate} t={t} locale={locale} />
-        <Panel title={`Rebuts par jour — ${t(activeDept)} — ${monthLabel}`} className="span12 defect-evolution-panel">
+        <Panel title={`${t('Rebuts par jour')} — ${t(activeDept)} — ${defectParetoMode === 'period' ? t('Période') : monthLabel}`} className="span12 defect-evolution-panel">
           <div className="defect-pareto-controls">
             <label>{t("Departement")}
               <select value={activeDept} onChange={(event) => selectDepartment(event.target.value)}>
@@ -1367,10 +1374,26 @@ function App() {
             <label htmlFor="scrap-client">{t('Client')}
               <select id="scrap-client" value={selectedClientOption} onChange={(event) => selectClient(event.target.value)}>
                 <option value="">{t('Tous')}</option>
-                {clientOptions.map((client) => <option key={client} value={client}>{client}</option>)}
+                {scrapClientOptions.map((client) => <option key={client} value={client}>{client}</option>)}
               </select>
             </label>
-            <label>Date à analyser
+            <label htmlFor="scrap-article">{t('Reference article')}
+              <select id="scrap-article" value={scrapArticle} onChange={(event) => setScrapArticle(event.target.value)}>
+                <option value="">{t('Tous')}</option>
+                {scrapArticle && !scrapReferences.includes(scrapArticle) && <option value={scrapArticle}>{scrapArticle}</option>}
+                {scrapReferences.map((reference) => <option key={reference} value={reference}>{reference}</option>)}
+              </select>
+            </label>
+            {defectParetoMode === 'period' ? <>
+              <label htmlFor="scrap-from">{t('Date de début')}
+                <input id="scrap-from" type="date" value={scrapRange.from} max={scrapRange.to || selectedBounds.to}
+                  onChange={(event) => setScrapPeriod({ ...scrapRange, from: event.target.value })} aria-invalid={!scrapRangeValid} aria-describedby={!scrapRangeValid ? 'scrap-period-error' : undefined} />
+              </label>
+              <label htmlFor="scrap-to">{t('Date de fin')}
+                <input id="scrap-to" type="date" value={scrapRange.to} min={scrapRange.from} max={monthBounds(currentMonth).to}
+                  onChange={(event) => setScrapPeriod({ ...scrapRange, to: event.target.value })} aria-invalid={!scrapRangeValid} aria-describedby={!scrapRangeValid ? 'scrap-period-error' : undefined} />
+              </label>
+            </> : <label>{t('Date à analyser')}
               <input type="date" value={defectParetoDate} max={monthBounds(currentMonth).to} disabled={closingMonth} onChange={(event) => {
                 const date = event.target.value;
                 const month = date.slice(0, 7);
@@ -1379,22 +1402,25 @@ function App() {
                 setDefectParetoDate(date);
                 setDefectParetoMode('j1');
               }} />
-            </label>
-            <div className="defect-mode-toggle" role="group" aria-label="Période du Pareto">
-              <button type="button" className={defectParetoMode === 'j1' ? 'active' : ''} onClick={() => {
+            </label>}
+            <div className="defect-mode-toggle" role="group" aria-label={t('Période du Pareto')}>
+              <button type="button" aria-pressed={defectParetoMode === 'j1'} className={defectParetoMode === 'j1' ? 'active' : ''} onClick={() => {
                 const yesterday = new Date();
                 yesterday.setDate(yesterday.getDate() - 1);
                 const date = localDateKey(yesterday);
                 setDefectParetoDate(date.startsWith(`${selectedMonth}-`) ? date : defaultEntryDate);
                 setDefectParetoMode('j1');
-              }}>J-1</button>
-              <button type="button" className={defectParetoMode === 'cumulative' ? 'active' : ''} onClick={() => setDefectParetoMode('cumulative')}>Cumul</button>
+              }}>{t('J-1')}</button>
+              <button type="button" aria-pressed={defectParetoMode === 'cumulative'} className={defectParetoMode === 'cumulative' ? 'active' : ''} onClick={() => setDefectParetoMode('cumulative')}>{t('Cumul')}</button>
+              <button type="button" aria-pressed={defectParetoMode === 'period'} className={defectParetoMode === 'period' ? 'active' : ''} onClick={() => setDefectParetoMode('period')}>{t('Période')}</button>
             </div>
           </div>
-          {defectParetoMode === 'j1' ? <>
-            <p className="chart-instruction">Total des rebuts le {formatDate(defectPareto.date)} : {defectPareto.total.toLocaleString(locale)} — détail par type de défaut.</p>
-            {!!defectPareto.data.length && <p className="defect-drilldown-hint">{t('Cliquez sur un défaut pour voir son évolution sur le mois.')}</p>}
-            {!defectPareto.hasEntries && <p className="empty-history">Aucune saisie pour ce département à cette date.</p>}
+          {defectParetoMode === 'period' && !scrapRangeValid ? <p id="scrap-period-error" className="defect-breakdown-error" role="alert">{t('Choisissez une période valide : la date de fin doit suivre la date de début.')}</p> : defectParetoMode !== 'cumulative' ? <>
+            <p className="chart-instruction">{defectParetoMode === 'period'
+              ? t('Total des rebuts du {from} au {to} : {total} — détail par type de défaut.', { from: formatDate(scrapRange.from), to: formatDate(scrapRange.to), total: defectPareto.total.toLocaleString(locale) })
+              : t('Total des rebuts le {date} : {total} — détail par type de défaut.', { date: formatDate(defectPareto.date), total: defectPareto.total.toLocaleString(locale) })}</p>
+            {!!defectPareto.data.length && <p className="defect-drilldown-hint">{t(defectParetoMode === 'period' ? 'Cliquez sur un défaut pour voir son évolution sur la période.' : 'Cliquez sur un défaut pour voir son évolution sur le mois.')}</p>}
+            {!defectPareto.data.length && <p className="empty-history">{t('Aucun rebut pour cette sélection.')}</p>}
             <ResponsiveContainer height={260}>
               <BarChart data={defectPareto.data} margin={{ top: 12, right: 18, bottom: 8, left: 8 }}>
                 <CartesianGrid stroke="#dbe5f2" vertical={false} />
@@ -1458,7 +1484,7 @@ function App() {
         {!meetingMode && filtered.length > 3 && <div className="incomplete-actions"><button type="button" onClick={() => setShowAllProduction((current) => !current)}>{showAllProduction ? t("Afficher les 3 dernieres") : t("Afficher tout")}</button></div>}
       </Panel>
 
-      {selectedDefect && <DefectEvolutionDialog selection={selectedDefect} data={defectEvolution} totalScrap={defectEvolutionTotalScrap} monthLabel={monthLabel} locale={locale} t={t} onClose={() => setSelectedDefect(null)} />}
+      {selectedDefect && <DefectEvolutionDialog selection={selectedDefect} data={defectEvolution} totalScrap={defectEvolutionTotalScrap} monthLabel={selectedDefect.from ? `${formatDate(selectedDefect.from)} — ${formatDate(selectedDefect.to)}` : monthLabel} locale={locale} t={t} onClose={() => setSelectedDefect(null)} />}
 
       {showHistoryWindow && (
         <div className="history-modal" role="dialog" aria-modal="true" aria-label={t("Fenetre historique des ajouts")}>

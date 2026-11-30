@@ -127,7 +127,11 @@ test('sorting UI saves several clients and lots per day, edits one operation, fi
     await change('sorting-filter-client', '');
     await click(document.querySelector('[data-sorting-chart]'));
     assert.equal(document.getElementById('sorting-detail-date').value, '2026-11-09');
+    assert.equal(tableRows().length, 2, 'Only two operations appear initially');
+    await click(document.querySelector('.sorting-hours-panel .incomplete-actions button'));
     assert.equal(tableRows().length, 4);
+    await click(document.querySelector('.sorting-hours-panel .incomplete-actions button'));
+    assert.equal(tableRows().length, 2, 'The list can collapse back to two operations');
     await change('sorting-filter-client', 'unassigned');
     assert.equal(tableRows().length, 1);
     await click(tableRows()[0].querySelector('button'));
@@ -142,6 +146,8 @@ test('sorting UI saves several clients and lots per day, edits one operation, fi
     await act(async () => root.unmount());
     await mount();
     assert.equal(chart()[8].total, 15);
+    assert.equal(tableRows().length, 2, 'Reload starts with the compact list');
+    await click(document.querySelector('.sorting-hours-panel .incomplete-actions button'));
     assert.equal(tableRows().length, 4);
     await act(async () => root.render(React.createElement(TestApp, { locked: true })));
     assert.equal(add().disabled, true);

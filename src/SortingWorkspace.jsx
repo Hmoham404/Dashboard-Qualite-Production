@@ -75,6 +75,7 @@ export default function SortingWorkspace({ rows, month, today, initialDepartment
   const [department, setDepartment] = useState('');
   const [clientFilter, setClientFilter] = useState('');
   const [detailDate, setDetailDate] = useState('');
+  const [showAllOperations, setShowAllOperations] = useState(false);
   const [draft, setDraft] = useState(null);
   const base = useMemo(() => buildSortingMonth(rows, month, { department }), [rows, month, department]);
   const result = useMemo(() => buildSortingMonth(rows, month, { department, client: clientFilter }), [rows, month, department, clientFilter]);
@@ -88,6 +89,8 @@ export default function SortingWorkspace({ rows, month, today, initialDepartment
   const suggestions = useMemo(() => productionClients([...allClients.map((name) => ({ client_name: name })), ...rows]), [allClients, rows]);
   const visibleOperations = result.operations.filter((row) => !detailDate || row.sorting_date === detailDate)
     .sort((a, b) => b.sorting_date.localeCompare(a.sorting_date) || String(a.created_at || '').localeCompare(String(b.created_at || '')) || a.id.localeCompare(b.id));
+  const displayedOperations = showAllOperations ? visibleOperations : visibleOperations.slice(0, 2);
+  useEffect(() => { setShowAllOperations(false); }, [month, department, clientFilter, detailDate]);
   useEffect(() => {
     if (clientFilter && !base.options.some((option) => option.id === clientFilter)) setClientFilter('');
   }, [base, clientFilter]);
@@ -148,8 +151,13 @@ export default function SortingWorkspace({ rows, month, today, initialDepartment
       <div className="sorting-detail-heading"><h3>{t('Opérations de tri')}</h3><label>{t('Jour à consulter')}<input id="sorting-detail-date" type="date" min={bounds.from} max={bounds.to} value={detailDate} onChange={(event) => { const date = event.target.value; if (!date || (date >= bounds.from && date <= bounds.to)) setDetailDate(date); }} /></label>{detailDate && <button type="button" onClick={() => setDetailDate('')}>{t('Tout le mois')}</button>}</div>
       <div className="sorting-table-scroll"><table className="sorting-operations-table">
         <thead><tr>{['Date', 'Departement', 'Client', 'Durée du tri (h)', 'Effectif', 'Heures-personnes', 'Qte bonne après tri', 'Qte rebut après tri', 'Actions'].map((label) => <th scope="col" key={label} hidden={readOnly && label === 'Actions'}>{t(label)}</th>)}</tr></thead>
-        <tbody>{visibleOperations.map((row) => <tr key={row.id}><td>{formatDate(row.sorting_date)}</td><td>{t(row.department)}</td><td>{clientName(row.client_name)}</td><td>{formatNumber(row.hours)}</td><td>{row.headcount ?? '—'}</td><td>{row.headcount == null ? '—' : formatNumber(Number(row.hours) * row.headcount)}</td><td>{formatNumber(row.good_qty)}</td><td>{formatNumber(row.scrap_qty)}</td><td hidden={readOnly}>{!readOnly && <button type="button" disabled={!canWrite} aria-label={t('Modifier le tri')} onClick={() => setDraft({ ...row })}><Edit3 size={16} /></button>}</td></tr>)}{!visibleOperations.length && <tr><td colSpan={readOnly ? 8 : 9} className="empty-row">{t('Aucun tri pour ces filtres sur ce mois.')}</td></tr>}</tbody>
+        <tbody>{displayedOperations.map((row) => <tr key={row.id}><td>{formatDate(row.sorting_date)}</td><td>{t(row.department)}</td><td>{clientName(row.client_name)}</td><td>{formatNumber(row.hours)}</td><td>{row.headcount ?? '—'}</td><td>{row.headcount == null ? '—' : formatNumber(Number(row.hours) * row.headcount)}</td><td>{formatNumber(row.good_qty)}</td><td>{formatNumber(row.scrap_qty)}</td><td hidden={readOnly}>{!readOnly && <button type="button" disabled={!canWrite} aria-label={t('Modifier le tri')} onClick={() => setDraft({ ...row })}><Edit3 size={16} /></button>}</td></tr>)}{!visibleOperations.length && <tr><td colSpan={readOnly ? 8 : 9} className="empty-row">{t('Aucun tri pour ces filtres sur ce mois.')}</td></tr>}</tbody>
       </table></div>
+      {visibleOperations.length > 2 && <div className="incomplete-actions">
+        <button type="button" aria-expanded={showAllOperations} onClick={() => setShowAllOperations((current) => !current)}>
+          {showAllOperations ? t('Afficher les 2 dernières opérations') : t('Afficher la suite ({count})', { count: (visibleOperations.length - 2).toLocaleString(locale) })}
+        </button>
+      </div>}
     </>}
     {!readOnly && draft && <OperationDialog draft={draft} setDraft={setDraft} existing={existing} clients={suggestions} bounds={bounds} locked={!canWrite}
       assertWritable={assertWritable} client={client} onSaved={onSaved} onClose={() => setDraft(null)} t={t} locale={locale} />}

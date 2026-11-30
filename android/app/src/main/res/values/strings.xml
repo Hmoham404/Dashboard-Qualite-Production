@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Qualité &amp; Production</string>
+    <string name="title_activity_main">Qualité &amp; Production</string>
+    <string name="package_name">com.qualiteproduction.dashboard</string>
+    <string name="custom_url_scheme">com.qualiteproduction.dashboard</string>
+</resources>

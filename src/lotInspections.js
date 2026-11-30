@@ -89,6 +89,42 @@ export function lotDefectPareto(rows) {
   });
 }
 
+// Historical LOT descriptions can contain several quantities in one free-text field.
+export function parseLotDefects(value) {
+  const entries = [];
+  let pendingQuantity = '';
+  for (const part of String(value || '').normalize('NFC').split(/[\/;\n]+/)) {
+    const text = part.trim().replace(/\s+/g, ' ');
+    if (!text) continue;
+    if (/^\d+$/.test(text)) { pendingQuantity = text; continue; }
+    const match = text.match(/^(\d+)\s*(?:[x×:.)-]\s*|\s+)(.+)$/i);
+    const count = Number(match?.[1] ?? (pendingQuantity || 1));
+    pendingQuantity = '';
+    const defect = (match?.[2] || text).trim();
+    if (defect && Number.isSafeInteger(count) && count > 0) entries.push({ defect, count });
+  }
+  return entries;
+}
+
+export function lotDefectQuantities(rows) {
+  const defects = new Map();
+  for (const row of rows) {
+    for (const { defect, count } of parseLotDefects(row.defect)) {
+      const key = defect.toLocaleLowerCase('fr').replace(/\b(rayure|frottement|bavure|particule)s\b/g, '$1');
+      const entry = defects.get(key) || { defect, count: 0 };
+      entry.count += count;
+      defects.set(key, entry);
+    }
+  }
+  const sorted = [...defects.values()].sort((a, b) => b.count - a.count || a.defect.localeCompare(b.defect, 'fr'));
+  const total = sorted.reduce((sum, entry) => sum + entry.count, 0);
+  let cumulative = 0;
+  return sorted.map((entry) => {
+    cumulative += entry.count;
+    return { ...entry, cumulativePercent: cumulative / total * 100 };
+  });
+}
+
 export function readLocalLots(storage) {
   const raw = storage.getItem(lotStorageKey);
   if (!raw) return [];
