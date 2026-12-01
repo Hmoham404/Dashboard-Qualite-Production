@@ -329,6 +329,8 @@ Jours avec ce défaut|Days with this defect|أيام ظهور هذا العيب|
 Les jours sans saisie ou sans ce défaut sont affichés à zéro.|Days without entries or without this defect are shown as zero.|تُعرض الأيام دون تسجيل أو دون هذا العيب بقيمة صفر.|无记录或无此缺陷的日期显示为零。|I giorni senza registrazioni o senza questo difetto sono visualizzati a zero.
 Gestion mensuelle|Monthly management|الإدارة الشهرية|月度管理|Gestione mensile
 Mois affiché|Displayed month|الشهر المعروض|显示月份|Mese visualizzato
+Historique des mois|Month history|سجل الأشهر|历史月份|Storico dei mesi
+Choisir un mois|Choose a month|اختيار شهر|选择月份|Scegli un mese
 Mois ouvert|Open month|شهر مفتوح|月份开放|Mese aperto
 Mois clôturé · lecture seule|Closed month · read only|شهر مقفل · للقراءة فقط|月份已结账 · 只读|Mese chiuso · sola lettura
 Actualiser|Refresh|تحديث|刷新|Aggiorna

@@ -405,6 +405,7 @@ function App() {
   const [today, setToday] = useState(() => localDateKey());
   const currentMonth = today.slice(0, 7);
   const [monthOverride, setMonthOverride] = useState(null);
+  const pendingFilterDates = useRef(null);
   const selectedMonth = monthOverride || currentMonth;
   const selectedBounds = useMemo(() => monthBounds(selectedMonth), [selectedMonth]);
   const selectedDates = useMemo(() => monthDates(selectedMonth), [selectedMonth]);
@@ -449,6 +450,14 @@ function App() {
   const [assignments, setAssignments] = useState(seedAssignments);
   const [customerComplaints, setCustomerComplaints] = useState([]);
   const [sortingHours, setSortingHours] = useState([]);
+  const historyMonths = useMemo(() => [...new Set([
+    ...entries.map((row) => row.production_date?.slice(0, 7)),
+    ...sortingHours.map((row) => row.sorting_date?.slice(0, 7)),
+    ...customerComplaints.map((row) => row.date?.slice(0, 7)),
+    ...assignments.map((row) => row.shift_date?.slice(0, 7)),
+    ...closures.map((row) => row.month?.slice(0, 7)),
+  ])].filter((value) => /^\d{4}-(0[1-9]|1[0-2])$/.test(value) && value <= currentMonth).sort().reverse(),
+  [entries, sortingHours, customerComplaints, assignments, closures, currentMonth]);
   const [sortingError, setSortingError] = useState('');
   const [complaintModalDate, setComplaintModalDate] = useState('');
   const [complaintDraft, setComplaintDraft] = useState('');
@@ -543,7 +552,8 @@ function App() {
   }, [selectedMonth, reloadCount]);
 
   useEffect(() => {
-    setFilters({ ...monthBounds(selectedMonth), machine: 'Tous', reference: 'Tous', workOrder: 'Tous', client: '' });
+    setFilters({ ...(pendingFilterDates.current || monthBounds(selectedMonth)), machine: 'Tous', reference: 'Tous', workOrder: 'Tous', client: '' });
+    pendingFilterDates.current = null;
     setForm(emptyForm());
     setDefectParetoDate((date) => date.startsWith(`${selectedMonth}-`) ? date : entryDateForMonth(selectedMonth, today));
     setComplaintModalDate('');
@@ -1141,6 +1151,21 @@ function App() {
     setFilters({ ...selectedBounds, machine: 'Tous', reference: 'Tous', workOrder: 'Tous', client: '' });
   }
 
+  function selectFilterDate(field, date) {
+    if (closingMonth || !/^\d{4}-(0[1-9]|1[0-2])-\d{2}$/.test(date)) return;
+    const month = date.slice(0, 7);
+    if (month > currentMonth || !monthDates(month).includes(date)) return;
+    if (month !== selectedMonth) {
+      pendingFilterDates.current = { ...monthBounds(month), [field]: date };
+      setMonthOverride(month === currentMonth ? null : month);
+      return;
+    }
+    setFilters((current) => ({ ...current, [field]: date,
+      ...(field === 'from' && date > current.to ? { to: date } : {}),
+      ...(field === 'to' && date < current.from ? { from: date } : {}),
+    }));
+  }
+
   return (
     <SiteMeetingFrame onModeChange={setMeetingMode} t={t}>
     <main className="shell" hidden={showLotPage}>
@@ -1169,6 +1194,13 @@ function App() {
             const month = event.target.value;
             if (/^\d{4}-(0[1-9]|1[0-2])$/.test(month) && month <= currentMonth) setMonthOverride(month === currentMonth ? null : month);
           }} /></label>
+          {historyMonths.length > 0 && <label>{t('Historique des mois')}<select id="dashboard-history-month" value={historyMonths.includes(selectedMonth) ? selectedMonth : ''} disabled={closingMonth} onChange={(event) => {
+            const month = event.target.value;
+            if (historyMonths.includes(month)) setMonthOverride(month === currentMonth ? null : month);
+          }}>
+            <option value="" disabled>{t('Choisir un mois')}</option>
+            {historyMonths.map((month) => <option key={month} value={month}>{new Date(`${month}-01T12:00:00`).toLocaleDateString(locale, { month: 'long', year: 'numeric' })}</option>)}
+          </select></label>}
           <button type="button" disabled={closingMonth} onClick={() => setMonthOverride(null)}>{t('Mois actuel')}</button>
           <span className={selectedClosure ? 'month-state month-closed' : 'month-state'}>{t(selectedClosure ? 'Mois clôturé · lecture seule' : 'Mois ouvert')}</span>
         </div>
@@ -1189,8 +1221,8 @@ function App() {
       </section>
 
       <section className="filters">
-        <label>{t("Date debut")}<input type="date" min={selectedBounds.from} max={filters.to || selectedBounds.to} value={filters.from} onChange={(e) => setFilters({ ...filters, from: e.target.value })} /></label>
-        <label>{t("Date fin")}<input type="date" min={filters.from || selectedBounds.from} max={selectedBounds.to} value={filters.to} onChange={(e) => setFilters({ ...filters, to: e.target.value })} /></label>
+        <label>{t("Date debut")}<input id="filter-from" type="date" max={monthBounds(currentMonth).to} value={filters.from} disabled={closingMonth} onChange={(e) => selectFilterDate('from', e.target.value)} /></label>
+        <label>{t("Date fin")}<input id="filter-to" type="date" max={monthBounds(currentMonth).to} value={filters.to} disabled={closingMonth} onChange={(e) => selectFilterDate('to', e.target.value)} /></label>
         <label>{t("Machine / Poste")}<select value={filters.machine} onChange={(e) => setFilters({ ...filters, machine: e.target.value })}><option value="Tous">{t("Tous")}</option>{machines.map((machine) => <option key={machine.id || machine.code} value={machine.code}>{machine.code}</option>)}</select></label>
         <label>{t("Reference machine")}<select value={filters.reference} onChange={(e) => setFilters({ ...filters, reference: e.target.value })}><option value="Tous">{t("Tous")}</option>{articleReferences.map((ref) => <option key={ref} value={ref}>{ref}</option>)}</select></label>
         <label>{t("OF / Bon")}<select value={filters.workOrder} onChange={(e) => setFilters({ ...filters, workOrder: e.target.value })}><option value="Tous">{t("Tous")}</option>{[...new Set(monthEntries.map((row) => row.work_order).filter(Boolean))].map((of) => <option key={of} value={of}>{of}</option>)}</select></label>

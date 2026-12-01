@@ -36,13 +36,13 @@ function DailyHistogram({ id, title, values, t, locale }) {
   </figure>;
 }
 
-export default function LotDailyHistograms({ summary, date, month, today, department, bounds, onDateChange, onToday, mode, t, locale }) {
+export default function LotDailyHistograms({ summary, date, today, department, onDateChange, onToday, mode, t, locale }) {
   const available = ['local', 'missing', 'remote'].includes(mode);
   return <section className="lot-analysis lot-daily-analysis" aria-labelledby="lot-daily-title">
     <div className="lot-section-heading lot-daily-heading">
       <div><h2 id="lot-daily-title">{t('Bilan du jour')} — {t(department)}</h2><p>{new Date(`${date}T12:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })}</p></div>
       <div className="lot-daily-controls">
-        <label>{t('Jour à analyser')}<input id="lot-analysis-date" type="date" min={bounds.from} max={month === today.slice(0, 7) ? today : bounds.to} value={date} onChange={(event) => onDateChange(event.target.value)} /></label>
+        <label>{t('Jour à analyser')}<input id="lot-analysis-date" type="date" max={today} value={date} onChange={(event) => onDateChange(event.target.value)} /></label>
         <button type="button" onClick={onToday} disabled={date === today}>{t('Aujourd’hui')}</button>
       </div>
     </div>

@@ -193,6 +193,25 @@ test('LOT saves OK/NOK controls, edits decisions, persists on reload and transfe
     assert.equal(document.getElementById('lot-analysis-date').value, '2026-11-03');
     assert.deepEqual(totals(), [2, 300, 300, 0]);
     await act(async () => root.unmount());
+    // December rollover must leave the previous month's records reachable.
+    const storedBeforeRollover = localStorage.getItem(lotStorageKey);
+    await render({ initialMonth: '2026-12', today: '2026-12-01' });
+    assert.deepEqual(totals(), [0, 0, 0, 0]);
+    assert.equal(document.getElementById('lot-analysis-date').hasAttribute('min'), false);
+    assert.equal(document.getElementById('lot-analysis-date').max, '2026-12-01');
+    assert.ok([...document.getElementById('lot-history-month').options].some((option) => option.value === '2026-11'));
+    await change('lot-analysis-date', '2026-11-03');
+    assert.equal(document.getElementById('lot-month').value, '2026-11');
+    assert.deepEqual(totals(), [2, 300, 300, 0]);
+    assert.deepEqual(dailyValues(), [[2, 2, 0], [300, 300, 0]]);
+    await act(async () => document.querySelector('.lot-daily-controls button').click());
+    assert.equal(document.getElementById('lot-month').value, '2026-12');
+    assert.deepEqual(totals(), [0, 0, 0, 0]);
+    await change('lot-history-month', '2026-11');
+    assert.equal(document.getElementById('lot-month').value, '2026-11');
+    assert.deepEqual(totals(), [2, 300, 300, 0]);
+    assert.equal(localStorage.getItem(lotStorageKey), storedBeforeRollover, 'History navigation never changes saved records');
+    await act(async () => root.unmount());
     const remote = [];
     const client = { from(table) {
       assert.equal(table, 'lot_inspections');

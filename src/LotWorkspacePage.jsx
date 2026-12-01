@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, CheckCircle2, Edit3, FileText, Package, PlusCircle, RefreshCcw, Save, ShieldAlert } from 'lucide-react';
 import { CartesianGrid, ComposedChart, LabelList, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { entryDateForMonth, localDateKey, monthBounds } from './monthly.js';
+import { entryDateForMonth, localDateKey, monthBounds, monthDates } from './monthly.js';
 import { loadLotInspections, lotActions, lotDailySummary, lotInspectionPayload, lotTotals, lotTrend, sameLot, saveLotInspection, transferLocalLots, validateLotInspection } from './lotInspections.js';
 import AnomalyReportPage from './AnomalyReportPage.jsx';
 import LotDailyHistograms from './LotDailyHistograms.jsx';
@@ -67,6 +67,8 @@ export default function LotWorkspacePage({ client = null, readOnly = false, view
   const totals = useMemo(() => lotTotals(visibleRows), [visibleRows]);
   const trend = useMemo(() => lotTrend(visibleRows, month), [visibleRows, month]);
   const dailySummary = useMemo(() => lotDailySummary(rows, analysisDate, form.department), [rows, analysisDate, form.department]);
+  const historyMonths = useMemo(() => [...new Set(rows.map((row) => row.inspection_date.slice(0, 7)))]
+    .filter((value) => /^\d{4}-(0[1-9]|1[0-2])$/.test(value) && value <= today.slice(0, 7)).sort().reverse(), [rows, today]);
   const clientSuggestions = [...new Set([...clients, ...rows.map((row) => row.client_name)].filter(Boolean))].sort();
   const update = (field, value) => setForm((current) => ({ ...current, [field]: value }));
 
@@ -137,6 +139,10 @@ export default function LotWorkspacePage({ client = null, readOnly = false, view
 
     <section className="lot-toolbar" aria-label={t('Gestion des contrôles de lots')}>
       <label>{t('Mois affiché')}<input id="lot-month" type="month" max={today.slice(0, 7)} value={month} disabled={busy} onChange={(event) => selectMonth(event.target.value)} /></label>
+      {historyMonths.length > 0 && <label>{t('Historique des mois')}<select id="lot-history-month" value={historyMonths.includes(month) ? month : ''} disabled={busy} onChange={(event) => selectMonth(event.target.value)}>
+        <option value="" disabled>{t('Choisir un mois')}</option>
+        {historyMonths.map((value) => <option key={value} value={value}>{new Date(`${value}-01T12:00:00`).toLocaleDateString(locale, { month: 'long', year: 'numeric' })}</option>)}
+      </select></label>}
       {['loading', 'error'].includes(mode) && <span role="status">{t(mode === 'loading' ? 'Chargement des données…' : 'Chargement impossible')}</span>}
       <button type="button" disabled={busy} onClick={() => setReloadCount((value) => value + 1)}><RefreshCcw size={16} />{t('Actualiser')}</button>
       {!readOnly && pending.length > 0 && mode === 'remote' && <button className="lot-transfer-button" type="button" disabled={busy} onClick={transferInspections}>{t('Transférer {count} contrôle(s) local(aux)', { count: pending.length })}</button>}
@@ -145,9 +151,11 @@ export default function LotWorkspacePage({ client = null, readOnly = false, view
 
     {view === 'reports' ? <LotReportIndex rows={visibleRows} department={form.department} departments={departments} onDepartmentChange={(value) => update('department', value)} onOpen={setReportLot}
       readOnly={readOnly} loading={mode === 'loading'} error={mode === 'error' ? t('Chargement impossible') : t(userMessage(error))} t={t} locale={locale} /> : <>
-    <LotDailyHistograms summary={dailySummary} date={analysisDate} month={month} today={today} department={form.department} bounds={bounds} mode={mode} t={t} locale={locale}
+    <LotDailyHistograms summary={dailySummary} date={analysisDate} today={today} department={form.department} mode={mode} t={t} locale={locale}
       onDateChange={(date) => {
-        if (date >= bounds.from && date <= bounds.to && date <= today) setAnalysisDateOverride(date);
+        if (!/^\d{4}-(0[1-9]|1[0-2])-\d{2}$/.test(date) || date > today || !monthDates(date.slice(0, 7)).includes(date)) return;
+        if (date.slice(0, 7) !== month) selectMonth(date.slice(0, 7));
+        setAnalysisDateOverride(date);
       }}
       onToday={() => { if (month !== today.slice(0, 7)) selectMonth(today.slice(0, 7)); else setAnalysisDateOverride(null); }} />
 
