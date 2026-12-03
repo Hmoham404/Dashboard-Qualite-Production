@@ -34,7 +34,7 @@ export function lotInspectionPayload(form, existing = null) {
 }
 
 export function sameLot(a, b) {
-  return ['department', 'work_order', 'product_reference', 'client_name', 'lot_number'].every((field) => String(a[field] || '').trim() === String(b[field] || '').trim());
+  return ['inspection_date', 'department', 'work_order', 'product_reference', 'client_name', 'lot_number'].every((field) => String(a[field] || '').trim() === String(b[field] || '').trim());
 }
 
 export function lotTotals(rows) {
@@ -48,7 +48,7 @@ export function lotTotals(rows) {
 }
 
 export function lotDailySummary(rows, date, department) {
-  const daily = rows.filter((row) => row.inspection_date === date && row.department === department);
+  const daily = rows.filter((row) => (!date || row.inspection_date === date) && row.department === department);
   return {
     lots: {
       controlled: daily.length,
@@ -66,7 +66,8 @@ export function lotTrend(rows, month) {
     items.push(row);
     daily.set(row.inspection_date, items);
   }
-  return monthDates(month).map((date) => ({ date, ...lotTotals(daily.get(date) || []) }));
+  const dates = month ? monthDates(month) : [...daily.keys()].sort();
+  return dates.map((date) => ({ date, ...lotTotals(daily.get(date) || []) }));
 }
 
 // Each inspection contributes one lot, regardless of lot or sample quantity.
@@ -154,7 +155,7 @@ export async function saveLotInspection(client, mode, row, storage) {
     return data;
   }
   const rows = readLocalLots(storage);
-  if (rows.some((item) => item.id !== row.id && sameLot(item, row))) throw new Error('Ce lot existe déjà pour cet OF et cette référence. Modifiez le contrôle existant.');
+  if (rows.some((item) => item.id !== row.id && sameLot(item, row))) throw new Error('Ce lot existe déjà à cette date pour cet OF et cette référence. Modifiez le contrôle existant.');
   storage.setItem(lotStorageKey, JSON.stringify([row, ...rows.filter((item) => item.id !== row.id)]));
   return row;
 }

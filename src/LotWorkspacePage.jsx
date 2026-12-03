@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, CheckCircle2, Edit3, FileText, Package, PlusCircle, RefreshCcw, Save, ShieldAlert } from 'lucide-react';
 import { CartesianGrid, ComposedChart, LabelList, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { entryDateForMonth, localDateKey, monthBounds, monthDates } from './monthly.js';
+import { localDateKey, monthDates } from './monthly.js';
 import { loadLotInspections, lotActions, lotDailySummary, lotInspectionPayload, lotTotals, lotTrend, sameLot, saveLotInspection, transferLocalLots, validateLotInspection } from './lotInspections.js';
 import AnomalyReportPage from './AnomalyReportPage.jsx';
 import LotDailyHistograms from './LotDailyHistograms.jsx';
@@ -17,13 +17,12 @@ function blankInspection(department, date, context = {}) {
     lot_qty: '', sample_qty: '', decision: '', defect: '', corrective_action: '', inspector_name: '', ...context };
 }
 
-export default function LotWorkspacePage({ client = null, readOnly = false, view = 'lot', departmentOptions = [], initialDepartment = 'Injection', initialMonth,
+export default function LotWorkspacePage({ client = null, readOnly = false, view = 'lot', departmentOptions = [], initialDepartment = 'Injection',
   today = localDateKey(), references = [], clients = [], workOrders = [], t = (value) => value, locale = 'fr-FR', downloadReport }) {
-  const [month, setMonth] = useState(initialMonth || today.slice(0, 7));
   const [analysisDateOverride, setAnalysisDateOverride] = useState(null);
-  const [form, setForm] = useState(() => blankInspection(initialDepartment, entryDateForMonth(initialMonth || today.slice(0, 7), today)));
+  const [form, setForm] = useState(() => blankInspection(initialDepartment, today));
   const [rows, setRows] = useState([]);
-  const [showAllControls, setShowAllControls] = useState(false);
+  const [showAllControls, setShowAllControls] = useState(true);
   const [pending, setPending] = useState([]);
   const [mode, setMode] = useState('loading');
   const [reloadCount, setReloadCount] = useState(0);
@@ -35,9 +34,7 @@ export default function LotWorkspacePage({ client = null, readOnly = false, view
   const [notice, setNotice] = useState('');
   const [reportLot, setReportLot] = useState(null);
   const lotNumberRef = useRef(null);
-  const bounds = monthBounds(month);
-  const analysisDate = analysisDateOverride || entryDateForMonth(month, today);
-  const monthLabel = new Date(`${month}-01T12:00:00`).toLocaleDateString(locale, { month: 'long', year: 'numeric' });
+  const analysisDate = analysisDateOverride;
   const formatDate = (date) => new Date(`${date}T12:00:00`).toLocaleDateString(locale);
   const busy = saving || transferring || mode === 'loading';
   const canSave = !readOnly && !busy && ['local', 'missing', 'remote'].includes(mode);
@@ -60,26 +57,18 @@ export default function LotWorkspacePage({ client = null, readOnly = false, view
     return () => { cancelled = true; };
   }, [client, reloadCount]);
 
-  const visibleRows = useMemo(() => rows.filter((row) => row.department === form.department && row.inspection_date.startsWith(`${month}-`))
-    .sort((a, b) => b.inspection_date.localeCompare(a.inspection_date) || String(b.created_at).localeCompare(String(a.created_at))), [rows, form.department, month]);
-  useEffect(() => { setShowAllControls(false); }, [month, form.department]);
+  const visibleRows = useMemo(() => rows.filter((row) => row.department === form.department)
+    .sort((a, b) => b.inspection_date.localeCompare(a.inspection_date) || String(b.created_at).localeCompare(String(a.created_at))), [rows, form.department]);
+  useEffect(() => { setShowAllControls(true); }, [form.department]);
   const displayedControls = showAllControls ? visibleRows : visibleRows.slice(0, 2);
   const totals = useMemo(() => lotTotals(visibleRows), [visibleRows]);
-  const trend = useMemo(() => lotTrend(visibleRows, month), [visibleRows, month]);
+  const trend = useMemo(() => lotTrend(visibleRows), [visibleRows]);
   const dailySummary = useMemo(() => lotDailySummary(rows, analysisDate, form.department), [rows, analysisDate, form.department]);
-  const historyMonths = useMemo(() => [...new Set(rows.map((row) => row.inspection_date.slice(0, 7)))]
-    .filter((value) => /^\d{4}-(0[1-9]|1[0-2])$/.test(value) && value <= today.slice(0, 7)).sort().reverse(), [rows, today]);
   const clientSuggestions = [...new Set([...clients, ...rows.map((row) => row.client_name)].filter(Boolean))].sort();
   const update = (field, value) => setForm((current) => ({ ...current, [field]: value }));
 
-  function selectMonth(value) {
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(value) || value > today.slice(0, 7)) return;
-    setMonth(value); setAnalysisDateOverride(null);
-    setForm(blankInspection(form.department, entryDateForMonth(value, today))); setEditingId(null); setMissingFields([]); setNotice('');
-  }
-
   function newInspection() {
-    setForm(blankInspection(form.department, entryDateForMonth(month, today)));
+    setForm(blankInspection(form.department, today));
     setEditingId(null); setMissingFields([]); setError(''); setNotice('');
   }
 
@@ -87,11 +76,10 @@ export default function LotWorkspacePage({ client = null, readOnly = false, view
     event.preventDefault();
     if (!canSave) return;
     const invalid = validateLotInspection(form);
-    if (!form.inspection_date.startsWith(`${month}-`)) invalid.push('La date doit appartenir au mois affiché.');
     setMissingFields(invalid); setError(''); setNotice('');
     if (invalid.length) return;
     if (rows.some((row) => row.id !== editingId && sameLot(row, form))) {
-      setError('Ce lot existe déjà pour cet OF et cette référence. Modifiez le contrôle existant.'); return;
+      setError('Ce lot existe déjà à cette date pour cet OF et cette référence. Modifiez le contrôle existant.'); return;
     }
     setSaving(true);
     try {
@@ -105,7 +93,7 @@ export default function LotWorkspacePage({ client = null, readOnly = false, view
       setNotice('Contrôle enregistré.');
       if (openReport) setReportLot(saved);
     } catch (cause) {
-      setError(cause.code === '23505' ? 'Ce lot existe déjà pour cet OF et cette référence. Modifiez le contrôle existant.' : cause.message);
+      setError(cause.code === '23505' ? 'Ce lot existe déjà à cette date pour cet OF et cette référence. Modifiez le contrôle existant.' : cause.message);
     } finally { setSaving(false); }
   }
 
@@ -132,17 +120,13 @@ export default function LotWorkspacePage({ client = null, readOnly = false, view
 
   return <main className="lot-page">
     <header className="lot-page-header">
-      <div className="lot-heading"><span className="lot-brand"><Package size={20} />LOT</span><div><h1>{t(view === 'reports' ? 'Rapports d’anomalie' : 'Contrôle des lots')}</h1><p>{t(view === 'reports' ? readOnly ? 'Consultez les rapports d’anomalie du mois.' : 'Retrouvez les rapports enregistrés et les lots NOK à documenter.' : 'Suivi des décisions et des quantités par département.')}</p></div></div>
+      <div className="lot-heading"><span className="lot-brand"><Package size={20} />LOT</span><div><h1>{t(view === 'reports' ? 'Rapports d’anomalie' : 'Contrôle des lots')}</h1><p>{t(view === 'reports' ? readOnly ? 'Consultez tous les rapports d’anomalie.' : 'Retrouvez les rapports enregistrés et les lots NOK à documenter.' : 'Suivi des décisions et des quantités par département.')}</p></div></div>
       <div className="workspace-header-actions"><a href="#"><ArrowLeft size={18} />{t('Retour au tableau de bord')}</a>{!readOnly && <InstallAppButton t={t} />}<SiteMeetingButton /></div>
       <WorkspaceNavigation current={view} t={t} />
     </header>
 
     <section className="lot-toolbar" aria-label={t('Gestion des contrôles de lots')}>
-      <label>{t('Mois affiché')}<input id="lot-month" type="month" max={today.slice(0, 7)} value={month} disabled={busy} onChange={(event) => selectMonth(event.target.value)} /></label>
-      {historyMonths.length > 0 && <label>{t('Historique des mois')}<select id="lot-history-month" value={historyMonths.includes(month) ? month : ''} disabled={busy} onChange={(event) => selectMonth(event.target.value)}>
-        <option value="" disabled>{t('Choisir un mois')}</option>
-        {historyMonths.map((value) => <option key={value} value={value}>{new Date(`${value}-01T12:00:00`).toLocaleDateString(locale, { month: 'long', year: 'numeric' })}</option>)}
-      </select></label>}
+      <strong>{t('Tout l’historique')}</strong>
       {['loading', 'error'].includes(mode) && <span role="status">{t(mode === 'loading' ? 'Chargement des données…' : 'Chargement impossible')}</span>}
       <button type="button" disabled={busy} onClick={() => setReloadCount((value) => value + 1)}><RefreshCcw size={16} />{t('Actualiser')}</button>
       {!readOnly && pending.length > 0 && mode === 'remote' && <button className="lot-transfer-button" type="button" disabled={busy} onClick={transferInspections}>{t('Transférer {count} contrôle(s) local(aux)', { count: pending.length })}</button>}
@@ -152,19 +136,19 @@ export default function LotWorkspacePage({ client = null, readOnly = false, view
     {view === 'reports' ? <LotReportIndex rows={visibleRows} department={form.department} departments={departments} onDepartmentChange={(value) => update('department', value)} onOpen={setReportLot}
       readOnly={readOnly} loading={mode === 'loading'} error={mode === 'error' ? t('Chargement impossible') : t(userMessage(error))} t={t} locale={locale} /> : <>
     <LotDailyHistograms summary={dailySummary} date={analysisDate} today={today} department={form.department} mode={mode} t={t} locale={locale}
+      departments={departments} onDepartmentChange={(value) => update('department', value)} departmentDisabled={busy}
       onDateChange={(date) => {
         if (!/^\d{4}-(0[1-9]|1[0-2])-\d{2}$/.test(date) || date > today || !monthDates(date.slice(0, 7)).includes(date)) return;
-        if (date.slice(0, 7) !== month) selectMonth(date.slice(0, 7));
         setAnalysisDateOverride(date);
       }}
-      onToday={() => { if (month !== today.slice(0, 7)) selectMonth(today.slice(0, 7)); else setAnalysisDateOverride(null); }} />
+      onToday={() => setAnalysisDateOverride(today)} onAll={() => setAnalysisDateOverride(null)} />
 
     <ControlsContainer className="lot-entry-panel" onSubmit={readOnly ? undefined : saveInspection} noValidate={readOnly ? undefined : true}>
       {!readOnly && <div className="lot-section-heading"><h2>{t(editingId ? 'Modifier le contrôle' : 'Nouveau contrôle')}</h2>{editingId && <button type="button" disabled={busy} onClick={newInspection}><PlusCircle size={16} />{t('Nouveau contrôle')}</button>}</div>}
       <fieldset disabled={!canSave && !readOnly} className="lot-context-fields">
         <label>{t('Departement')}<select id="lot-department" value={form.department} onChange={(event) => update('department', event.target.value)}>{departments.map((department) => <option value={department} key={department}>{t(department)}</option>)}</select></label>
         {!readOnly && <><label>{t('OF / Bon')}<input id="lot-work-order" list="lot-work-orders" value={form.work_order} onChange={(event) => update('work_order', event.target.value)} /></label>
-        <label>{t('Date')}<input id="lot-date" type="date" min={bounds.from} max={bounds.to} value={form.inspection_date} onChange={(event) => update('inspection_date', event.target.value)} /></label>
+        <label>{t('Date')}<input id="lot-date" type="date" max={today} value={form.inspection_date} onChange={(event) => update('inspection_date', event.target.value)} /></label>
         <label>{t('Reference produit')}<input id="lot-reference" list="lot-references" value={form.product_reference} onChange={(event) => update('product_reference', event.target.value)} /></label>
         <label>{t('Client')}<input id="lot-client" list="lot-clients" value={form.client_name} onChange={(event) => update('client_name', event.target.value)} /></label></>}
       </fieldset>
@@ -194,7 +178,7 @@ export default function LotWorkspacePage({ client = null, readOnly = false, view
                 {((!readOnly && row.decision === 'NOK') || row.anomaly_report) && <button type="button" className="lot-anomaly-button" disabled={busy || mode === 'error'} onClick={() => setReportLot(row)}><FileText size={15} />{t('Rapport d’anomalie')}</button>}
               </div></td>
             </tr>)}
-            {!visibleRows.length && <tr><td colSpan="8" className="empty-row">{t('Aucun lot contrôlé pour ce département sur ce mois.')}</td></tr>}
+            {!visibleRows.length && <tr><td colSpan="8" className="empty-row">{t('Aucun lot contrôlé pour ce département.')}</td></tr>}
           </tbody>
         </table>
       </div>
@@ -211,17 +195,17 @@ export default function LotWorkspacePage({ client = null, readOnly = false, view
 
     <section className="lot-analysis lot-blocking-analysis" aria-labelledby="lot-blocking-title">
       <div className="lot-section-heading lot-blocking-heading">
-        <div><h2 id="lot-blocking-title">{t('Évolution des blocages')} — {t(form.department)}</h2><p>{monthLabel}</p></div>
-        {!['loading', 'error'].includes(mode) && <dl className="lot-blocking-total"><dt>{t('Quantité bloquée du mois')}</dt><dd>{totals.blocked.toLocaleString(locale)}</dd></dl>}
+        <div><h2 id="lot-blocking-title">{t('Évolution des blocages')} — {t(form.department)}</h2><p>{t('Tout l’historique')}</p></div>
+        {!['loading', 'error'].includes(mode) && <dl className="lot-blocking-total"><dt>{t('Quantité bloquée')}</dt><dd>{totals.blocked.toLocaleString(locale)}</dd></dl>}
       </div>
-      <p className="lot-chart-rule">{t('Quantité des lots NOK par jour, du premier au dernier jour du mois. Les jours sans blocage sont affichés à zéro.')}</p>
+      <p className="lot-chart-rule">{t('Quantité des lots NOK par date de contrôle, sur tout l’historique.')}</p>
       {mode === 'loading' || mode === 'error' ? <p className="empty-row" role="status">{t(mode === 'loading' ? 'Chargement des données…' : 'Chargement impossible')}</p> : <>
         <div className="lot-blocking-chart-scroll">
           <div className="lot-blocking-chart">
             <ResponsiveContainer width="100%" height={300}>
               <ComposedChart data={trend} margin={{ top: 28, right: 24, bottom: 12, left: 8 }}>
                 <CartesianGrid stroke="#e1e8ef" vertical={false} />
-                <XAxis dataKey="date" interval={0} tickFormatter={(date) => date.slice(-2)} tick={{ fontSize: 11 }} tickLine={false} />
+                <XAxis dataKey="date" minTickGap={28} tickFormatter={formatDate} tick={{ fontSize: 11 }} tickLine={false} />
                 <YAxis allowDecimals={false} domain={[0, (maximum) => Math.max(1, Math.ceil(maximum * 1.15))]} tickFormatter={(value) => Number(value).toLocaleString(locale)} width={72} />
                 <Tooltip labelFormatter={formatDate} formatter={(value, name) => [Number(value).toLocaleString(locale), name]} />
                 <Line dataKey="blocked" name={t('Quantité bloquée')} type="linear" stroke="#dc3545" strokeWidth={3} dot={{ r: 3 }} activeDot={{ r: 6 }} isAnimationActive={false}>
@@ -231,12 +215,12 @@ export default function LotWorkspacePage({ client = null, readOnly = false, view
             </ResponsiveContainer>
           </div>
         </div>
-        {totals.blocked === 0 && <p className="lot-blocking-empty">{t('Aucun lot bloqué pour ce département sur ce mois.')}</p>}
+        {totals.blocked === 0 && <p className="lot-blocking-empty">{t('Aucun lot bloqué pour ce département.')}</p>}
       </>}
     </section>
 
     <section className="lot-analysis" aria-labelledby="lot-analysis-title">
-      <div className="lot-section-heading"><div><h2 id="lot-analysis-title">{t('Évolution des quantités')} — {t(form.department)}</h2><p>{monthLabel}</p></div></div>
+      <div className="lot-section-heading"><div><h2 id="lot-analysis-title">{t('Évolution des quantités')} — {t(form.department)}</h2><p>{t('Tout l’historique')}</p></div></div>
       <div className="lot-statistics">
         <div><span>{t('Lots contrôlés')}</span><strong>{visibleRows.length.toLocaleString(locale)}</strong></div>
         <div><span>{t('Quantité contrôlée')}</span><strong>{totals.controlled.toLocaleString(locale)}</strong></div>
@@ -247,7 +231,7 @@ export default function LotWorkspacePage({ client = null, readOnly = false, view
       {mode === 'loading' || mode === 'error' ? <p className="empty-row">{t(mode === 'loading' ? 'Chargement des données…' : 'Chargement impossible')}</p> : <ResponsiveContainer width="100%" height={320}>
         <ComposedChart data={trend} margin={{ top: 20, right: 24, bottom: 12, left: 8 }}>
           <CartesianGrid stroke="#e1e8ef" vertical={false} />
-          <XAxis dataKey="date" minTickGap={28} tickFormatter={(date) => new Date(`${date}T12:00:00`).toLocaleDateString(locale, { day: '2-digit', month: '2-digit' })} />
+          <XAxis dataKey="date" minTickGap={28} tickFormatter={formatDate} />
           <YAxis allowDecimals={false} domain={[0, 'auto']} tickFormatter={(value) => Number(value).toLocaleString(locale)} />
           <Tooltip labelFormatter={formatDate} formatter={(value, name) => [Number(value).toLocaleString(locale), name]} />
           <Legend />
@@ -255,7 +239,7 @@ export default function LotWorkspacePage({ client = null, readOnly = false, view
         </ComposedChart>
       </ResponsiveContainer>}
     </section>
-    <LotDefectPareto rows={rows} department={form.department} departmentOptions={departments} month={month} today={today} monthLabel={monthLabel} mode={mode} t={t} locale={locale} />
+    <LotDefectPareto rows={rows} department={form.department} departmentOptions={departments} allHistory today={today} mode={mode} t={t} locale={locale} />
     </>}
   </main>;
 }

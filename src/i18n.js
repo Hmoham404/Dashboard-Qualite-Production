@@ -20,6 +20,14 @@ export function readLanguage(storage) {
 // French source keys keep stored department/defect identifiers independent of display language.
 // Columns: French | English | Arabic | Simplified Chinese | Italian.
 const rows = `
+Jour précédent|Previous day|اليوم السابق|前一天|Giorno precedente
+Jour suivant|Next day|اليوم التالي|后一天|Giorno successivo
+Tout l’historique|All history|كامل السجل|全部历史记录|Tutto lo storico
+Bilan global|Overall summary|الحصيلة الإجمالية|总体概况|Riepilogo generale
+Aucun lot contrôlé pour ce département.|No inspected lots for this department.|لا توجد دفعات مفحوصة لهذا القسم.|该部门没有检验批次。|Nessun lotto controllato per questo reparto.
+Aucun lot bloqué pour ce département.|No blocked lots for this department.|لا توجد دفعات محجوزة لهذا القسم.|该部门没有冻结批次。|Nessun lotto bloccato per questo reparto.
+Quantité des lots NOK par date de contrôle, sur tout l’historique.|NOK lot quantity by inspection date across all history.|كمية دفعات NOK حسب تاريخ الفحص على كامل السجل.|全部历史记录中按检验日期统计的 NOK 批次数量。|Quantità dei lotti NOK per data di controllo su tutto lo storico.
+Consultez tous les rapports d’anomalie.|View all anomaly reports.|اطّلع على جميع تقارير الحالات غير المطابقة.|查看所有异常报告。|Consulta tutti i rapporti di anomalia.
 Qualité & Production|Quality & Production|الجودة والإنتاج|质量与生产|Qualità e Produzione
 Installer l’application|Install the app|تثبيت التطبيق|安装应用|Installa l’app
 Application installée|App installed|التطبيق مثبت|应用已安装|App installata
@@ -308,7 +316,7 @@ Quantité bloquée|Blocked quantity|الكمية المحجوزة|冻结数量|Q
 Un lot OK est entièrement conforme ; un lot NOK est entièrement bloqué. L’échantillonnage est suivi séparément.|An OK lot is fully conforming; a NOK lot is fully blocked. Sample size is tracked separately.|دفعة OK مطابقة بالكامل؛ ودفعة NOK محجوزة بالكامل. يُتابَع حجم العينة بشكل منفصل.|OK 批次全部合格；NOK 批次全部冻结。抽样数量单独跟踪。|Un lotto OK è interamente conforme; un lotto NOK è interamente bloccato. Il campionamento è seguito separatamente.
 La quantité du lot doit être un entier supérieur à zéro.|Lot quantity must be a positive whole number.|يجب أن تكون كمية الدفعة عددًا صحيحًا أكبر من صفر.|批次数量必须是正整数。|La quantità del lotto deve essere un intero positivo.
 L’échantillonnage doit être compris entre 1 et la quantité du lot.|Sample size must be between 1 and the lot quantity.|يجب أن يكون حجم العينة بين 1 وكمية الدفعة.|抽样数量必须介于 1 和批次数量之间。|Il campionamento deve essere compreso tra 1 e la quantità del lotto.
-Ce lot existe déjà pour cet OF et cette référence. Modifiez le contrôle existant.|This lot already exists for this work order and reference. Edit the existing inspection.|هذه الدفعة موجودة لهذا الأمر والمرجع. عدّل الفحص الموجود.|此工单和产品编号已有该批次，请编辑已有检验。|Il lotto esiste già per questo ordine e riferimento. Modifica il controllo esistente.
+Ce lot existe déjà à cette date pour cet OF et cette référence. Modifiez le contrôle existant.|This lot already exists on this date for this work order and reference. Edit the existing inspection.|هذه الدفعة موجودة في هذا التاريخ لأمر العمل والمرجع المحددين. عدّل الفحص الموجود.|此日期、工单和产品编号已有该批次，请编辑已有检验。|Il lotto esiste già in questa data per questo ordine e riferimento. Modifica il controllo esistente.
 Contrôle enregistré dans Supabase.|Inspection saved in Supabase.|تم حفظ الفحص في Supabase.|检验已保存到 Supabase。|Controllo salvato in Supabase.
 Contrôle enregistré dans ce navigateur.|Inspection saved in this browser.|تم حفظ الفحص في هذا المتصفح.|检验已保存在此浏览器。|Controllo salvato in questo browser.
 Les contrôles locaux ont été transférés dans Supabase.|Local inspections were transferred to Supabase.|تم نقل الفحوص المحلية إلى Supabase.|本地检验已传输到 Supabase。|I controlli locali sono stati trasferiti in Supabase.

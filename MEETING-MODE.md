@@ -4,7 +4,7 @@ Le bouton **Mode réunion** se trouve en haut de chaque page, dans l’en-tête.
 
 La navigation commune permet de passer entre **Tableau de bord**, **LOT** et **Rapports d’anomalie**, tout en conservant le mode réunion. Les indicateurs, courbes, tris, contrôles de lots, histogrammes et Pareto restent accessibles, ainsi que leurs filtres.
 
-La page **Rapports d’anomalie** réunit les rapports enregistrés et les lots NOK à documenter. Elle propose le mois, le département, le statut et une recherche par client, lot, référence, OF, défaut ou numéro de rapport. Un rapport enregistré reste accessible après le passage du lot en OK. En réunion, seuls les rapports déjà enregistrés peuvent être ouverts, en lecture seule.
+La page **Rapports d’anomalie** réunit les rapports enregistrés et les lots NOK à documenter, tous mois confondus. Elle propose le département, le statut et une recherche par client, lot, référence, OF, défaut ou numéro de rapport. Un rapport enregistré reste accessible après le passage du lot en OK. En réunion, seuls les rapports déjà enregistrés peuvent être ouverts, en lecture seule.
 
 La petite flèche à côté du bouton actif propose **Plein écran** et **Imprimer / PDF**. L’impression concerne la page affichée ; l’enregistrement PDF se choisit dans la fenêtre d’impression du navigateur. Échap ferme d’abord les options ouvertes, puis permet de quitter la réunion lorsqu’aucune fenêtre locale n’est ouverte et que le navigateur n’est plus en plein écran.
 

@@ -172,9 +172,15 @@
 @media (max-width: 600px) { .sorting-summary, .sorting-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sorting-dialog { padding: 16px; } .sorting-operation-form footer button { flex: 1 1 auto; } }
 @media (max-width: 380px) { .sorting-form-grid { grid-template-columns: minmax(0, 1fr); } }
 .lot-daily-heading { flex-wrap: wrap; padding-bottom: 18px; border-bottom: 1px solid #e0e7ef; }
+.lot-summary-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.lot-summary-heading select { width: auto; max-width: 100%; min-height: 36px; font: inherit; color: inherit; }
 .lot-daily-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
 .lot-daily-controls label { display: grid; gap: 6px; color: #526a7b; font-size: .8rem; }
 .lot-daily-controls button { min-height: 40px; }
+.lot-date-navigation { display: grid; gap: 6px; }
+.lot-date-navigation-fields { display: flex; align-items: center; gap: 6px; }
+.lot-date-navigation-fields button { display: inline-flex; align-items: center; justify-content: center; width: 36px; padding: 0; flex-shrink: 0; }
+.lot-date-navigation-fields input { min-width: 0; }
 .lot-daily-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .lot-daily-chart { min-width: 0; margin: 0; }
 .lot-daily-chart + .lot-daily-chart { padding-inline-start: 24px; border-inline-start: 1px solid #e0e7ef; }

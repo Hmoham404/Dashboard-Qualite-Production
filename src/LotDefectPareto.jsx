@@ -35,7 +35,7 @@ function DefectAxisTick({ x, y, payload }) {
   </g>;
 }
 
-export default function LotDefectPareto({ rows, department, departmentOptions = ['Injection', 'Metallisation', 'Assemblage', 'Serigraphie', 'Soudure'], month = localDateKey().slice(0, 7), today = localDateKey(), monthLabel, mode, t, locale }) {
+export default function LotDefectPareto({ rows, department, departmentOptions = ['Injection', 'Metallisation', 'Assemblage', 'Serigraphie', 'Soudure'], month = localDateKey().slice(0, 7), today = localDateKey(), monthLabel, allHistory = false, mode, t, locale }) {
   const [selectedDepartment, setSelectedDepartment] = useState(department);
   useEffect(() => { setSelectedDepartment(department); }, [department]);
   const [reference, setReference] = useState('');
@@ -43,11 +43,12 @@ export default function LotDefectPareto({ rows, department, departmentOptions = 
   const [periodMode, setPeriodMode] = useState('cumulative');
   const [period, setPeriod] = useState(null);
   const [day, setDay] = useState(null);
-  const bounds = monthBounds(month);
+  const departmentRows = useMemo(() => rows.filter((row) => row.department === selectedDepartment), [rows, selectedDepartment]);
+  const dates = useMemo(() => departmentRows.map((row) => row.inspection_date).sort(), [departmentRows]);
+  const bounds = allHistory ? { from: dates[0] || today, to: dates.at(-1) || today } : monthBounds(month);
   const range = periodMode === 'period' ? period || bounds : periodMode === 'j1'
     ? { from: day || entryDateForMonth(month, today), to: day || entryDateForMonth(month, today) } : bounds;
   const validRange = useMemo(() => analysisDates(range.from, range.to).length > 0, [range.from, range.to]);
-  const departmentRows = useMemo(() => rows.filter((row) => row.department === selectedDepartment), [rows, selectedDepartment]);
   const options = (field) => {
     const values = new Map();
     for (const row of departmentRows) {
@@ -70,7 +71,7 @@ export default function LotDefectPareto({ rows, department, departmentOptions = 
   const percent = (value) => `${Number(value).toLocaleString(locale, { maximumFractionDigits: 1 })} %`;
   const ready = !['loading', 'error'].includes(mode);
   const formatDate = (date) => new Date(`${date}T12:00:00`).toLocaleDateString(locale);
-  const rangeLabel = periodMode === 'cumulative' ? monthLabel : validRange ? `${formatDate(range.from)} — ${formatDate(range.to)}` : t('Période');
+  const rangeLabel = periodMode === 'cumulative' ? allHistory ? t('Tout l’historique') : monthLabel : validRange ? `${formatDate(range.from)} — ${formatDate(range.to)}` : t('Période');
 
   return <section className="lot-analysis lot-pareto-analysis" aria-labelledby="lot-pareto-title">
     <div className="lot-section-heading">

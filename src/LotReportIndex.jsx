@@ -14,7 +14,7 @@ export default function LotReportIndex({ rows, department, departments, onDepart
   });
   const savedCount = reportRows.filter((row) => row.anomaly_report).length;
   return <section className="lot-report-index" aria-labelledby="report-index-title">
-    <div className="lot-section-heading"><div><h2 id="report-index-title">{t('Rapports d’anomalie')}</h2><p>{t(readOnly ? 'Consultez les rapports d’anomalie du mois.' : 'Retrouvez les rapports enregistrés et les lots NOK à documenter.')}</p></div>
+    <div className="lot-section-heading"><div><h2 id="report-index-title">{t('Rapports d’anomalie')}</h2><p>{t(readOnly ? 'Consultez tous les rapports d’anomalie.' : 'Retrouvez les rapports enregistrés et les lots NOK à documenter.')}</p></div>
       <span className="report-count">{savedCount} {t('Enregistrés')} · {reportRows.length - savedCount} {t(readOnly ? 'Sans rapport' : 'À rédiger')}</span>
     </div>
     <div className="report-index-filters">

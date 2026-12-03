@@ -1,115 +1,104 @@
 ﻿# Analyse du projet — Qualité & Production
 
-Revue actualisée le **10 novembre 2026**, pour préparer la suite du développement.
+Revue du **3 décembre 2026**, pour préparer la suite du développement.
 
-Périmètre : code local, migrations SQL, état Git, tests et compilation isolée. Aucun accès à Supabase, aucune migration appliquée, aucune modification applicative. Le contenu de `.env`, les classeurs sources, le rendu navigateur et le rendu PDF n'ont pas été examinés. Le dépôt était propre au début de la revue ; la compilation de vérification crée des fichiers non suivis dans `tmp/`.
+## État actuel
 
-## État général
+Application de suivi qualité et production déjà étendue : React 19, Vite, Supabase, Recharts, exports Excel et PDF. Le dépôt inclut désormais une PWA installable et une application Android via Capacitor 8. Aucun serveur applicatif distinct : le navigateur accède directement à Supabase.
 
-Le projet dispose d'une base fonctionnelle étendue et compile. Résultat des tests : **39 tests, 29 réussites, 1 échec, 9 ignorés**. L'état réel des migrations et des droits de la base distante reste inconnu.
+La compilation de contrôle réussit. Les tests donnent **63 tests : 47 réussites, 1 échec, 15 ignorés**. Le projet peut servir de base à la suite du travail, avec plusieurs corrections prioritaires avant une utilisation partagée en production.
 
-Les modules LOT, rapports d'anomalie et PDF, ainsi que le script d'installation SQL complète, sont désormais suivis par Git. Aucun changement applicatif non validé n'était présent au début de cette revue.
+La revue porte sur les fichiers locaux, les scripts SQL, les tests et une compilation isolée. Aucune modification du code applicatif, migration ou écriture distante. Le contenu de `.env` et des clés de signature Android n'a pas été ouvert. Le dépôt était propre au début de la revue.
 
-## Architecture et périmètre fonctionnel
+## Fonctionnalités et architecture
 
-Application React 19 et Vite, avec accès direct à Supabase depuis le navigateur, Recharts, Lucide, SheetJS et jsPDF. Aucun serveur applicatif distinct dans le dépôt. Environnement vérifié : Node 24.14.1, npm 11.11.0 ; Vite installé : 7.3.6.
+- Cinq départements : injection, soudure, métallisation, assemblage et sérigraphie.
+- Production, saisie qualité, défauts, rebuts, objectifs et analyse des taux.
+- Contrôles LOT OK/NOK, actions Tri/Rebut/Dérogation, histogrammes et Pareto des quantités de défauts.
+- Rapports d'anomalie, registre de rapports et génération PDF.
+- Réclamations clients, opérations de tri, effectifs et heures de travail.
+- Historique mensuel, export Excel et clôture avec instantané.
+- Filtres client, article et période selon les vues.
+- Mode réunion partagé entre les pages, plein écran et impression.
+- Cinq langues déclarées : français, anglais, arabe, italien et chinois.
+- Installation PWA, téléchargement APK et partage natif des exports.
 
-Cinq départements : injection, soudure, métallisation, assemblage et sérigraphie. Fonctions : production, contrôle qualité, défauts et rebuts, réclamations, tri avec effectif, affectations MOD, historique, filtre client, export Excel mensuel à cinq feuilles et clôture avec instantané.
+Points d'entrée :
 
-La page `#lot` gère les contrôles OK/NOK, les actions Tri/Rebut/Dérogation, la modification et les quantités journalières. Un lot NOK peut recevoir un rapport avec cause racine, action immédiate, action corrective et leurs efficacités. La sauvegarde précède le téléchargement PDF. Les contrôles LOT et leurs rapports sont indépendants des archives et exports mensuels de production.
-
-Cinq langues sont déclarées : français, anglais, arabe, italien et chinois, avec RTL pour l'arabe. Certains textes restent en français.
-
-### Points d'entrée
-
-- `src/main.jsx` : tableau de bord, formulaires, graphiques et opérations de données ; environ 104 ko et de nombreuses responsabilités regroupées.
-- `src/monthly.js`, `src/monthlyExport.js` : calendrier civil, pagination, archives locales et classeur mensuel.
-- `src/qualityNote.js`, `src/productionFilters.js` : métadonnées qualité historiques et filtre client.
-- `src/scrapRate.js`, `src/defectEvolution.js`, `src/DefectEvolutionDialog.jsx` : objectifs et évolution des défauts.
-- `src/LotWorkspacePage.jsx`, `src/lotInspections.js` : interface LOT, validation, stockage et transfert.
-- `src/AnomalyReportPage.jsx`, `src/anomalyReports.js`, `src/anomalyReportPdf.js` : formulaire, sauvegarde et génération PDF.
+- `src/main.jsx` : tableau de bord et orchestration des données, environ 97 ko ; nombreuses responsabilités réunies.
+- `src/LotWorkspacePage.jsx`, `src/lotInspections.js` : contrôles LOT et stockage.
+- `src/LotDefectPareto.jsx`, `src/LotDailyHistograms.jsx` : analyses LOT.
+- `src/AnomalyReportPage.jsx`, `src/LotReportIndex.jsx`, `src/anomalyReports.js`, `src/anomalyReportPdf.js` : rapports et PDF.
+- `src/SortingWorkspace.jsx`, `src/sortingOperations.js` : opérations de tri.
+- `src/monthly.js`, `src/monthlyExport.js` : dates civiles, pagination, archives et exports.
+- `src/SiteMeetingFrame.jsx`, `src/WorkspaceNavigation.jsx` : présentation réunion et navigation commune.
+- `src/pwa.js`, `scripts/pwa-plugin.js`, `public/manifest.webmanifest` : installation et cache de l'interface.
+- `src/nativeDownloads.js`, `capacitor.config.json`, `android/`, `scripts/build-android.mjs` : application Android.
 - `src/i18n.js`, `src/styles.css` : traductions et styles partagés.
-- `supabase-*.sql`, `LOT.md`, `MONTHLY-ARCHIVES.md` : schéma, migrations et documentation métier. `supabase-install-complete.sql` regroupe l'installation et la mise à jour des huit tables ; ses deux tests SQL sont présents mais ignorés dans cette exécution.
+- `supabase-*.sql` : installation et migrations ; documentation métier dans `LOT.md`, `MONTHLY-ARCHIVES.md`, `CUSTOMER-COMPLAINTS.md` et `MEETING-MODE.md`.
 
-### Configuration et mode local
+Le fonctionnement local dépend du module ; il ne faut pas assimiler le cache PWA à une synchronisation métier hors connexion. Le service worker met l'interface en cache et exclut les requêtes vers les services externes et les téléchargements APK.
 
-Variables attendues : `VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY`, documentées dans `.env.example`. Leur présence ne prouve pas la connexion distante.
+## Priorités constatées
 
-Sans Supabase, production et clôtures utilisent localStorage ; les sauvegardes qualité, réclamations et tri exigent Supabase (`src/main.jsx:694`, `:735`, `:1020`). LOT dispose de son propre mode local, aussi utilisé si sa table manque. Une erreur réseau sur une table LOT existante ne déclenche pas silencieusement ce repli.
+### 1. Protéger les rapports contre les éditions concurrentes de lots
 
-## Constats prioritaires
+**Défaut reproduit dans cette revue, en stockage mémoire isolé.** Un rapport contenant une nouvelle cause racine retrouve son ancienne cause après modification de l'échantillon depuis une copie ancienne du lot.
 
-### P1 — Accès anonymes ouverts dans les scripts SQL
+Dans `src/lotInspections.js:27`, le payload reprend `anomaly_report` depuis la copie existante. Dans `src/lotInspections.js:150`, la sauvegarde distante fait un upsert complet sans condition sur la version ; la sauvegarde locale remplace également la ligne entière. Le transfert local utilise lui aussi un upsert complet (`src/lotInspections.js:162`).
 
-Preuves : `supabase-schema.sql:93–123`, `supabase-lot-inspections.sql:29–35`, `supabase-monthly-archives.sql:54–90`, `supabase-install-complete.sql:106–170`, `:226–261`, `:294–302`.
+La sauvegarde du rapport possède déjà un contrôle de version (`src/anomalyReports.js:34`), mais celui-ci ne protège pas contre une édition de lot ultérieure depuis une copie ancienne.
 
-Les politiques utilisent largement `using (true)` et `with check (true)`. LOT accorde explicitement lecture, insertion et modification à `anon` et `authenticated`. La fonction de clôture, déclarée `security definer`, est exécutable par ces deux rôles. Aucun parcours d'authentification utilisateur n'a été trouvé.
+Travail proposé : limiter les champs écrits lors de l'édition d'un contrôle, vérifier la version attendue et définir le traitement des conflits au transfert. Ajouter une régression couvrant l'édition d'un lot après modification de son rapport. Le chemin distant est identifié à la lecture du code ; il n'a pas été exécuté contre Supabase.
 
-Ces scripts prévoient un accès anonyme étendu s'ils sont déployés ainsi ; les droits effectivement installés restent inconnus. Avant exposition en production partagée : définir les rôles métier, adapter les politiques et la clôture, puis tester les accès autorisés et refusés sur une base isolée.
+### 2. Rendre la vérification reproductible et corriger les traductions
 
-### P1 — Une édition de lot peut écraser un rapport plus récent
+La suite échoue sur le texte JSX « Target du département : » dans `src/main.jsx:1356`. Le même graphique contient aussi des libellés français directs. Les dictionnaires des cinq langues passent leur contrôle de complétude, mais cela ne garantit pas que tous les composants les utilisent.
 
-Preuves : `src/lotInspections.js:26–33`, `:82–99`, `src/anomalyReports.js:42–54`.
+Les **15 tests ignorés** concernent l'interface et SQL. Ils sont conditionnés par `JSDOM_MODULE` et `PGLITE_MODULE`, non configurés dans cette exécution. La compilation seule ne valide donc pas ces parcours.
 
-La sauvegarde d'un rapport compare `updated_at` et ne modifie que le rapport et son horodatage. La modification d'un contrôle LOT envoie en revanche une ligne complète, avec son ancienne copie éventuelle du rapport, sans comparer la version. Un onglet ou poste resté sur une ancienne version peut donc remplacer un rapport modifié entre-temps. Le transfert local utilise aussi un upsert complet ; son comportement concurrent doit être défini.
+`package.json` ne contient pas de commande `test` ni de lint. Des tests utilisent des dépendances transitives. Travail proposé : déclarer les outils nécessaires, fournir une commande de test standard, exécuter les suites interface et SQL puis traduire les textes restants. Aucun paquet n'a été installé pendant cette revue.
 
-Reproduction **confirmée en mémoire** : création du lot et du rapport, modification de la cause depuis une première copie, puis modification de l'échantillon depuis une copie ancienne ; l'ancienne cause remplace la nouvelle. Aucune donnée réelle utilisée. Le chemin distant présente le même risque à la lecture du code, sans avoir été exécuté contre Supabase.
+### 3. Définir les accès à Supabase avant une utilisation partagée
 
-Action : vérifier la version lors des modifications de contrôle et limiter les champs écrits. Tester le conflit entre édition du lot et édition du rapport, ainsi que le transfert local.
+Le script d'installation prévoit des politiques ouvertes aux rôles `anon` et `authenticated`, avec `using (true)` et `with check (true)` (`supabase-install-complete.sql:135`, `:149`, `:344`). La clôture mensuelle est une fonction `security definer` exécutable par le rôle anonyme (`:246`, `:282`). Aucun parcours de connexion utilisateur n'a été trouvé dans le code consulté.
 
-### P2 — Traductions incomplètes et test en échec
+Ces constats décrivent les scripts du dépôt ; ils ne prouvent pas les droits actuellement installés sur la base distante.
 
-Preuves : `tests/i18n.test.mjs:33`, `src/main.jsx:1404–1440`.
+Travail proposé : définir les rôles métier et les opérations autorisées, adapter les politiques et la clôture, puis tester les accès permis et refusés sur une base isolée.
 
-Le contrôle JSX échoue sur « Target du département : ». D'autres textes du graphique, des réclamations et des fenêtres restent écrits directement en français. La complétude des dictionnaires passe, mais le contrôle JSX actuel ne parcourt que `main.jsx`.
+### 4. Nettoyer le suivi Git
 
-Action : traduire textes et attributs restants puis étendre la vérification aux composants concernés, en préservant les valeurs métier des options.
+Le `.gitignore` existe maintenant et couvre notamment `node_modules/`, `.env`, `dist/`, les sorties Android et les clés de signature. Cependant, Git suit encore **18 038 fichiers de `node_modules`**, **1 fichier de `dist`** et **`.env`**. Ajouter une règle d'exclusion ne retire pas les fichiers déjà suivis.
 
-### P2 — Tests partiellement reproductibles
+Le contenu de `.env` n'a pas été examiné : ce constat ne permet pas de conclure à la présence d'une clé privilégiée.
 
-`package.json` propose `dev`, `build` et `preview`, sans commande de test ni lint. Les tests utilisent Babel et esbuild via des dépendances transitives. jsdom et PGlite sont absents, et `JSDOM_MODULE` / `PGLITE_MODULE` ne sont pas configurés pour cette exécution.
+Travail proposé : retirer du suivi les dépendances, sorties et configuration locale tout en conservant les fichiers sur disque ; vérifier la nature des clés avant publication. Aucun nettoyage Git effectué pendant cette revue.
 
-Les **9 tests ignorés** concernent **5 tests SQL et 4 tests d'interface**. Ils dépendent des variables `PGLITE_MODULE` et `JSDOM_MODULE`, non configurées pour cette exécution. Une compilation réussie ne valide pas ces parcours.
+### 5. Alléger progressivement le chargement et l'orchestration
 
-Action : déclarer les dépendances de test et fournir des commandes reproductibles pour les tests métier, interface et SQL.
+Le fichier JavaScript principal compilé atteint **1 458,79 ko**, soit **422,76 ko gzip**. Vite émet un avertissement de taille. `src/main.jsx` importe directement SheetJS et concentre la logique des formulaires, des données, des filtres et des graphiques.
 
-### P2 — Hygiène du dépôt
+Travail proposé après les corrections de fiabilité : chargement différé des exports et des vues lourdes, extraction progressive des accès aux données et des règles métier. Mesurer le chargement dans le navigateur avant et après.
 
-Git suit **18 038 fichiers de `node_modules`**, trois fichiers de `dist` et `.env`. Aucun `.gitignore` à la racine. Le contenu de `.env` n'a pas été examiné : ce constat ne démontre pas la présence d'un secret privilégié.
+Une fonction `importExcel` est présente (`src/main.jsx:1110`) ; son nom n'apparaît qu'à sa déclaration dans ce fichier. Confirmer le besoin et le parcours utilisateur avant de raccorder un import avec aperçu et validation.
 
-Action : préparer un nettoyage Git conservant les fichiers locaux, ignorer dépendances, sorties de build et configuration locale, puis vérifier les types de clés avant publication. Préserver les modifications en cours.
+## Vérifications réalisées
 
-### P3 — Import Excel et maintenabilité
+- Environnement : Node **24.14.1**, npm **11.11.0**, Vite installé **7.3.6**.
+- `node --test tests/*.test.mjs` : **47 réussites, 1 échec, 15 ignorés**, total 63.
+- `node node_modules/vite/bin/vite.js build --configLoader native --outDir tmp/project-review-build-2026-12-03` : **réussite**, 2 587 modules transformés, avertissement de taille du bundle. Le répertoire `dist` existant est préservé.
+- Conflit LOT/rapport : reproduit avec un stockage en mémoire, sans donnée réelle ni connexion distante.
+- État Git initial : propre ; les changements de cette revue se limitent à ce rapport. Les sorties de compilation sont dans `tmp/`, ignoré par Git.
 
-`importExcel` existe (`src/main.jsx:1188`), sans appel d'interface ni champ de fichier associé trouvé. Les deux classeurs présents à la racine n'ont pas été analysés.
+Limites : aucun contrôle visuel dans le navigateur, rendu PDF, compilation Android, test SQL exécuté, accès distant ou audit des classeurs. Le test de génération PDF passe, sans contrôle visuel de sa mise en page. La commande standard `npm run build` n'a pas été vérifiée séparément.
 
-Le bundle principal compilé mesure **1 379,80 ko**, soit **398,49 ko gzip** ; Vite signale sa taille. jsPDF est déjà importé dynamiquement. Excel et les vues principales sont des pistes de découpage. Plusieurs chargements relisent les historiques complets avant filtrage local.
+## Ordre conseillé pour commencer
 
-Action : confirmer le besoin d'import avant de le raccorder avec aperçu et validation ; extraire progressivement sauvegardes et règles métier de `main.jsx`, puis mesurer les volumes et le chargement avant optimisation.
+1. Établir une base de tests fiable : commande standard, dépendances déclarées, traduction en échec et activation des tests ignorés.
+2. Corriger l'écrasement des rapports LOT avec une régression couvrant les conflits.
+3. Définir et vérifier les droits Supabase avant exposition partagée.
+4. Nettoyer le suivi Git en préservant les fichiers locaux.
+5. Vérifier les parcours dans le navigateur, les PDF et Android, puis développer la prochaine fonctionnalité métier.
 
-## Corrections déjà présentes depuis l'analyse du 3 novembre
-
-Deux anciens constats ne décrivent plus le code actuel :
-
-- La modification production préserve la note enregistrée (`src/main.jsx:1003`), donc référence article, client et observations encodés dans cette note. Elle remet encore explicitement la ligne en attente qualité ; cette règle reste à confirmer avec le fonctionnement métier attendu.
-- La sauvegarde qualité réintroduit le marqueur « qualité seule » pour une ligne existante qui le possède (`src/main.jsx:1048`).
-
-Restent également présents : pagination et remontée des erreurs de lecture, dates civiles, export mensuel stable même pour un mois vide, distinction entre effectif inconnu et nul, filtre client, évolution des défauts et validations LOT. Les tests métier correspondants passent.
-
-## Vérifications du 10 novembre 2026
-
-- `node --test tests/*.test.mjs` : **39 tests, 29 réussites, 1 échec, 9 ignorés**. Échec de traduction sur « Target du département : » ; tests SQL et interface non exécutés faute des modules configurés.
-- `node node_modules/vite/bin/vite.js build --configLoader native --outDir tmp/project-review-build-2026-11-10` : **réussite**, 2 566 modules transformés, avertissement de taille. Le chargeur natif est repris de la revue précédente ; `npm run build` n'a pas été relancé lors de cette revue. `dist` n'a pas été remplacé.
-- Reproduction du conflit LOT : **confirmée à nouveau en stockage mémoire isolé**, sans écriture de données applicatives. Après sauvegarde d'une cause « new », l'édition de l'échantillon depuis une copie ancienne rétablit la cause « old ».
-
-Limites : aucun contrôle navigateur, rendu PDF, test SQL exécuté ou accès distant ; aucun audit des classeurs ni du contenu de `.env`.
-
-## Ordre de travail conseillé
-
-1. Rendre les tests reproductibles et corriger les traductions en échec pour établir une référence fiable.
-2. Protéger les modifications LOT contre les conflits, avec un test de non-régression sur les rapports.
-3. Définir les rôles métier et sécuriser Supabase avant exposition partagée en production.
-4. Nettoyer le suivi Git en préservant les fichiers locaux ; les fichiers nécessaires aux rapports et à l'installation complète sont déjà suivis.
-5. Vérifier visuellement LOT et les PDF, puis traiter la prochaine fonctionnalité ; extraire progressivement les responsabilités de `main.jsx`.
-
-Démarrage : `npm run dev`. Tests actuels : `node --test tests/*.test.mjs`. Compilation standard : `npm run build` ; dans le bac à sable observé, employer le chargeur natif comme indiqué ci-dessus.
+Démarrage local : `npm run dev`. Tests actuels : `node --test tests/*.test.mjs`. Build Android : `npm run android:apk`, avec JDK 21 et Android SDK 36 selon le script ; ne pas régénérer les clés de signature existantes.

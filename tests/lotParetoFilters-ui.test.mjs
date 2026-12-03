@@ -74,6 +74,11 @@ test('LOT Pareto combines article, client and inclusive cross-month dates and re
     await change('lot-pareto-reference', 'REF-2');
     assert.equal(document.querySelector('[data-pareto]'), null, 'No unrelated article or client is substituted');
     assert.match(document.querySelector('[role="status"]').textContent, /Aucun défaut/);
+    await act(async () => root.render(React.createElement(Pareto, { rows, department: 'Injection', allHistory: true, today: '2026-12-03', mode: 'local', t: createTranslator('fr'), locale: 'fr-FR' })));
+    await change('lot-pareto-reference', 'REF-1');
+    await change('lot-pareto-client', 'A');
+    assert.equal(document.querySelector('.lot-pareto-total dd').textContent, '4', 'All-history mode includes October and November even in December');
+    assert.deepEqual(data(), [{ defect: 'Bavure', count: 3, cumulativePercent: 75 }, { defect: 'Rayure', count: 1, cumulativePercent: 100 }]);
     assert.deepEqual(rows, originalRows, 'Analysis leaves source controls unchanged');
   } finally {
     if (root) await act(async () => root.unmount());

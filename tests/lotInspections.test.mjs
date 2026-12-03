@@ -108,6 +108,23 @@ test('daily histograms separate lot counts from whole-lot quantities and isolate
   });
 });
 
+test('full-history summaries and trends include different months and years without mixing departments', () => {
+  const rows = [
+    { ...form, inspection_date: '2025-12-31', lot_qty: 100, decision: 'OK' },
+    { ...form, inspection_date: '2026-11-03', lot_qty: 200, decision: 'NOK' },
+    { ...form, inspection_date: '2026-12-01', lot_qty: 50, decision: 'OK' },
+    { ...form, department: 'Soudure', lot_qty: 999, decision: 'NOK' },
+  ];
+  assert.deepEqual(lotDailySummary(rows, null, 'Injection'), {
+    lots: { controlled: 3, conforming: 2, blocked: 1 },
+    quantities: { controlled: 350, conforming: 150, blocked: 200 },
+  });
+  const trend = lotTrend(rows.filter((row) => row.department === 'Injection'));
+  assert.deepEqual(trend.map((row) => row.date), ['2025-12-31', '2026-11-03', '2026-12-01']);
+  assert.equal(trend.reduce((sum, row) => sum + row.controlled, 0), 350);
+  assert.deepEqual(lotTrend([]), []);
+});
+
 test('local save persists and edits a single control, and rejects duplicate lot identities', async () => {
   const local = storage();
   const row = lotInspectionPayload(form);
@@ -121,6 +138,22 @@ test('local save persists and edits a single control, and rejects duplicate lot 
   await assert.rejects(saveLotInspection(null, 'local', lotInspectionPayload(form), local), /existe déjà/);
   local.setItem(lotStorageKey, 'invalid');
   await assert.rejects(loadLotInspections(null, local));
+});
+
+test('lot numbers can repeat on another date while same-day duplicates and date moves remain blocked', async () => {
+  const local = storage();
+  const first = await saveLotInspection(null, 'local', lotInspectionPayload(form), local);
+  const nextForm = { ...form, inspection_date: '2026-11-04', lot_qty: '200' };
+  const next = await saveLotInspection(null, 'local', lotInspectionPayload(nextForm), local);
+  assert.equal(readLocalLots(local).length, 2);
+  assert.notEqual(first.id, next.id);
+  await assert.rejects(saveLotInspection(null, 'local', lotInspectionPayload(nextForm), local), /existe déjà à cette date/);
+  await assert.rejects(saveLotInspection(null, 'local', lotInspectionPayload(form, next), local), /existe déjà à cette date/);
+  await saveLotInspection(null, 'local', lotInspectionPayload({ ...nextForm, sample_qty: '20' }, next), local);
+  const loaded = await loadLotInspections(null, local);
+  assert.equal(loaded.rows.length, 2);
+  assert.equal(loaded.rows.find((row) => row.id === first.id).lot_qty, 100);
+  assert.equal(loaded.rows.find((row) => row.id === next.id).sample_qty, 20);
 });
 
 test('a missing Supabase table permits an explicit local mode; network errors never silently fall back', async () => {
