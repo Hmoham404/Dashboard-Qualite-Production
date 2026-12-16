@@ -2069,3 +2069,84 @@ tr:nth-child(even) td { background: #f8fafb; }
   .site-meeting-active .shell { padding: 0; }
   .site-meeting-active .panel, .site-meeting-active .lot-analysis { break-inside: avoid; }
 }
+
+/* Tournée Matinale */
+.morning-brand { background: #fff4d6; color: #a15c00; }
+.morning-page .lot-toolbar textarea, .morning-dialog textarea { width: 100%; padding: 8px 10px; border: 1px solid #cbd7e3; border-radius: 6px; font: inherit; resize: vertical; }
+.morning-wide { grid-column: 1 / -1; }
+.morning-hero { display: grid; grid-template-columns: minmax(220px, 300px) 1fr; gap: 28px; align-items: center; padding: 24px 28px; border-radius: 12px; color: #fff; background: linear-gradient(120deg, #17364c, #1f7a5c); }
+.morning-hero-rate h2 { margin: 0 0 4px; font-size: .95rem; font-weight: 650; opacity: .85; }
+.morning-hero-rate strong { display: block; font-size: clamp(2.8rem, 7vw, 4.6rem); line-height: 1; font-weight: 800; }
+.morning-hero-rate span { display: block; margin-top: 6px; font-size: .88rem; opacity: .9; }
+.morning-hero .morning-bar { height: 16px; background: rgba(255, 255, 255, .25); }
+.morning-hero .morning-bar span { background: #7be0b3; }
+.morning-counters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 18px 0 0; }
+.morning-counters div { padding: 10px 12px; border-radius: 8px; background: rgba(255, 255, 255, .14); }
+.morning-counters dt { font-size: .76rem; opacity: .85; }
+.morning-counters dd { margin: 2px 0 0; font-size: 1.5rem; font-weight: 800; }
+.morning-counters .is-late dd { color: #ffd0d0; }
+.morning-bar { height: 10px; overflow: hidden; border-radius: 999px; background: #e3ebf2; }
+.morning-bar span { display: block; height: 100%; border-radius: 999px; background: #20a77a; transition: width .3s; }
+.morning-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+.morning-card { padding: 18px 20px; border: 1px solid #d9e3ec; border-radius: 10px; background: #fff; min-width: 0; }
+.morning-card h2 { margin: 0 0 14px; font-size: 1.05rem; }
+.morning-row { display: grid; grid-template-columns: minmax(90px, 150px) 1fr 58px 48px; gap: 10px; align-items: center; padding: 6px 0; font-size: .86rem; }
+.morning-row small { color: #64778c; text-align: right; }
+.morning-row strong { text-align: right; }
+.morning-task { min-width: 260px; white-space: normal; }
+.morning-closed .morning-task { color: #64778c; text-decoration: line-through; }
+.morning-late { color: #b02435; font-weight: 700; }
+.morning-status { min-height: 30px; padding: 2px 10px; border-radius: 999px; border: 1px solid transparent; font-weight: 700; font-size: .8rem; }
+.status-closed { color: #176d41; background: #eaf7ef; border-color: #b9ddc9; }
+.status-on-going { color: #8a5a00; background: #fff4d6; border-color: #f0dba0; }
+.status-planned { color: #3a5a78; background: #e8f0f8; border-color: #c4d5e6; }
+@media (max-width: 720px) { .morning-hero { grid-template-columns: 1fr; padding: 18px; } .morning-counters { grid-template-columns: repeat(2, 1fr); } .morning-row { grid-template-columns: 1fr 52px 40px; } .morning-row .morning-bar { grid-column: 1 / -1; order: 3; } }
+@media print { .morning-hero { color: #17364c; background: #fff; border: 1px solid #17364c; } .morning-hero .morning-bar span, .morning-bar span { background: #20a77a; print-color-adjust: exact; } }
+
+/* Tournée Matinale — v2 : lecture à distance, plus moderne */
+.morning-page { font-size: 1.05rem; gap: 24px; }
+.morning-page .lot-toolbar { padding: 16px 20px; border: 1px solid #dde7f0; border-radius: 14px; background: #fff; box-shadow: 0 1px 2px rgba(23, 54, 76, .05); }
+.morning-page .lot-toolbar label { font-size: .95rem; font-weight: 650; }
+.morning-page .lot-toolbar input, .morning-page .lot-toolbar select, .morning-page .lot-toolbar button { height: 46px; min-height: 46px; font-size: 1rem; border-radius: 10px; }
+.morning-hero { grid-template-columns: auto 1fr; gap: 40px; padding: 32px 40px; border-radius: 20px; background: radial-gradient(circle at 12% 20%, #2a8f6e 0, transparent 45%), linear-gradient(120deg, #14304a, #1b6e58); box-shadow: 0 14px 34px rgba(20, 48, 74, .22); }
+.morning-hero-rate { display: flex; align-items: center; gap: 28px; }
+.morning-hero-rate h2 { margin: 0 0 6px; color: #fff; font-size: 1.5rem; font-weight: 750; opacity: 1; }
+.morning-hero-rate span { font-size: 1.1rem; }
+.morning-ring { display: grid; place-items: center; flex-shrink: 0; width: 190px; height: 190px; border-radius: 50%; background: radial-gradient(closest-side, #173b52 76%, transparent 78% 100%), conic-gradient(#7be0b3 calc(var(--p) * 1%), rgba(255, 255, 255, .22) 0); }
+.morning-hero-rate .morning-ring strong { font-size: 2.6rem; line-height: 1; }
+.morning-hero .morning-bar { height: 22px; }
+.morning-counters { gap: 16px; margin-top: 24px; }
+.morning-counters div { padding: 16px 20px; border-radius: 14px; background: rgba(255, 255, 255, .15); backdrop-filter: blur(4px); }
+.morning-counters dt { font-size: 1rem; font-weight: 650; }
+.morning-counters dd { margin-top: 4px; font-size: 2.6rem; line-height: 1.05; }
+.morning-grid { grid-template-columns: minmax(340px, 1fr) minmax(420px, 1.5fr); gap: 24px; align-items: start; }
+.morning-card { padding: 24px 28px; border-color: #dde7f0; border-radius: 18px; box-shadow: 0 1px 3px rgba(23, 54, 76, .06); }
+.morning-card h2 { margin-bottom: 18px; font-size: 1.35rem; }
+.morning-row { grid-template-columns: minmax(120px, 210px) 1fr 70px 56px; gap: 14px; padding: 10px 0; font-size: 1.02rem; font-weight: 600; }
+.morning-row strong { font-size: 1.05rem; }
+.morning-bar { height: 14px; }
+.morning-table th { padding: 14px 12px; font-size: .95rem; }
+.morning-table td { padding: 14px 12px; font-size: 1.02rem; vertical-align: middle; }
+.morning-table tbody tr:hover { background: #f4f8fc; }
+.morning-task { min-width: 340px; line-height: 1.45; font-weight: 550; }
+.morning-status { min-height: 38px; padding: 4px 14px; font-size: .95rem; }
+.morning-table button { width: 40px; height: 40px; border-radius: 10px; }
+.morning-dialog { font-size: 1.05rem; }
+.morning-dialog input, .morning-dialog select, .morning-dialog textarea { font-size: 1rem; }
+@media (max-width: 900px) { .morning-hero { grid-template-columns: 1fr; padding: 22px; gap: 24px; } .morning-hero-rate { flex-direction: column; text-align: center; } .morning-grid { grid-template-columns: 1fr; } .morning-card { padding: 18px; } }
+@media (max-width: 720px) { .morning-counters dd { font-size: 2rem; } .morning-ring { width: 150px; height: 150px; } }
+
+.morning-counters > div { padding: 0; background: none; backdrop-filter: none; }
+.morning-counters button { display: block; width: 100%; height: auto; padding: 16px 20px; border: 2px solid transparent; border-radius: 14px; color: inherit; text-align: left; background: rgba(255, 255, 255, .15); cursor: pointer; transition: background .15s, transform .15s, border-color .15s; }
+.morning-counters button:hover { background: rgba(255, 255, 255, .26); transform: translateY(-2px); }
+.morning-counters .is-selected button { border-color: #fff; background: rgba(255, 255, 255, .3); }
+.morning-counters button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+.morning-list-dialog { width: min(1100px, 94vw); max-height: 86vh; padding: 0; border: 0; border-radius: 20px; box-shadow: 0 24px 60px rgba(10, 30, 50, .35); font-size: 1.05rem; overflow: hidden; }
+.morning-list-dialog[open] { display: flex; flex-direction: column; }
+.morning-list-dialog::backdrop { background: rgba(14, 33, 50, .55); backdrop-filter: blur(3px); }
+.morning-list-dialog > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 22px 28px 14px; }
+.morning-list-dialog > header p { margin: 0 0 4px; color: #64778c; font-size: .9rem; }
+.morning-list-dialog > header h2 { margin: 0; font-size: 1.6rem; }
+.morning-list-scroll { flex: 1; overflow: auto; padding: 0 28px; }
+.morning-list-dialog > footer { display: flex; justify-content: flex-end; padding: 16px 28px 22px; }

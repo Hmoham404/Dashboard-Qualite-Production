@@ -1,6 +1,8 @@
 import { monthDates, readAllRows } from './monthly.js';
 
 export const lotStorageKey = 'quality_lot_inspections_v1';
+export const lotSource = { table: 'lot_inspections', storageKey: lotStorageKey };
+export const lotDefectSource = { table: 'lot_defects', storageKey: 'quality_lot_defects_v1' };
 export const lotActions = ['Tri', 'Rebut', 'Dérogation'];
 const lotDepartments = ['Injection', 'Metallisation', 'Assemblage', 'Serigraphie', 'Soudure'];
 
@@ -126,47 +128,47 @@ export function lotDefectQuantities(rows) {
   });
 }
 
-export function readLocalLots(storage) {
-  const raw = storage.getItem(lotStorageKey);
+export function readLocalLots(storage, key = lotStorageKey) {
+  const raw = storage.getItem(key);
   if (!raw) return [];
   const rows = JSON.parse(raw);
   if (!Array.isArray(rows) || rows.some((row) => !row?.id || validateLotInspection(row).length)) throw new Error('Les données LOT locales sont illisibles.');
   return rows;
 }
 
-export async function loadLotInspections(client, storage) {
-  if (!client) return { mode: 'local', rows: readLocalLots(storage), pending: [] };
+export async function loadLotInspections(client, storage, source = lotSource) {
+  if (!client) return { mode: 'local', rows: readLocalLots(storage, source.storageKey), pending: [] };
   try {
-    const rows = await readAllRows(client, 'lot_inspections', { orderBy: 'inspection_date' });
+    const rows = await readAllRows(client, source.table, { orderBy: 'inspection_date' });
     let local = [];
     let localError = '';
-    try { local = readLocalLots(storage); } catch { localError = 'Les données LOT locales sont illisibles.'; }
+    try { local = readLocalLots(storage, source.storageKey); } catch { localError = 'Les données LOT locales sont illisibles.'; }
     return { mode: 'remote', rows, pending: local.filter((row) => !rows.some((saved) => saved.id === row.id)), localError };
   } catch (error) {
-    if (['PGRST205', '42P01'].includes(error.code)) return { mode: 'missing', rows: readLocalLots(storage), pending: [] };
+    if (['PGRST205', '42P01'].includes(error.code)) return { mode: 'missing', rows: readLocalLots(storage, source.storageKey), pending: [] };
     throw error;
   }
 }
 
-export async function saveLotInspection(client, mode, row, storage) {
+export async function saveLotInspection(client, mode, row, storage, source = lotSource) {
   if (mode === 'remote') {
-    const { data, error } = await client.from('lot_inspections').upsert(row, { onConflict: 'id' }).select().single();
+    const { data, error } = await client.from(source.table).upsert(row, { onConflict: 'id' }).select().single();
     if (error) throw lotSaveError(error, [row]);
     return data;
   }
-  const rows = readLocalLots(storage);
+  const rows = readLocalLots(storage, source.storageKey);
   if (rows.some((item) => item.id !== row.id && sameLot(item, row))) throw new Error('Ce lot existe déjà à cette date pour cet OF et cette référence. Modifiez le contrôle existant.');
-  storage.setItem(lotStorageKey, JSON.stringify([row, ...rows.filter((item) => item.id !== row.id)]));
+  storage.setItem(source.storageKey, JSON.stringify([row, ...rows.filter((item) => item.id !== row.id)]));
   return row;
 }
 
-export async function transferLocalLots(client, rows, storage) {
+export async function transferLocalLots(client, rows, storage, source = lotSource) {
   if (!rows.length) return [];
-  const { data, error } = await client.from('lot_inspections').upsert(rows, { onConflict: 'id' }).select();
+  const { data, error } = await client.from(source.table).upsert(rows, { onConflict: 'id' }).select();
   if (error) throw lotSaveError(error, rows);
   const ids = new Set((data || []).map((row) => row.id));
   if (ids.size !== rows.length) throw new Error('Transfert incomplet. Actualisez les contrôles.');
-  storage.setItem(lotStorageKey, JSON.stringify(readLocalLots(storage).filter((row) => !ids.has(row.id))));
+  storage.setItem(source.storageKey, JSON.stringify(readLocalLots(storage, source.storageKey).filter((row) => !ids.has(row.id))));
   return data;
 }
 

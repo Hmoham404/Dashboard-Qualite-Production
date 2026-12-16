@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, CheckCircle2, Edit3, FileText, Package, PlusCircle, RefreshCcw, Save, ShieldAlert } from 'lucide-react';
 import { CartesianGrid, ComposedChart, LabelList, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { localDateKey, monthDates } from './monthly.js';
-import { loadLotInspections, lotActions, lotDailySummary, lotInspectionPayload, lotTotals, lotTrend, sameLot, saveLotInspection, transferLocalLots, validateLotInspection } from './lotInspections.js';
+import { loadLotInspections, lotActions, lotDefectSource, lotSource, lotDailySummary, lotInspectionPayload, lotTotals, lotTrend, sameLot, saveLotInspection, transferLocalLots, validateLotInspection } from './lotInspections.js';
 import AnomalyReportPage from './AnomalyReportPage.jsx';
 import LotDailyHistograms from './LotDailyHistograms.jsx';
 import LotDefectPareto from './LotDefectPareto.jsx';
@@ -17,7 +17,7 @@ function blankInspection(department, date, context = {}) {
     lot_qty: '', sample_qty: '', decision: '', defect: '', corrective_action: '', inspector_name: '', ...context };
 }
 
-export default function LotWorkspacePage({ client = null, readOnly = false, view = 'lot', departmentOptions = [], initialDepartment = 'Injection',
+export default function LotWorkspacePage({ variant = 'lot', client = null, readOnly = false, view = 'lot', departmentOptions = [], initialDepartment = 'Injection',
   today = localDateKey(), references = [], clients = [], workOrders = [], t = (value) => value, locale = 'fr-FR', downloadReport }) {
   const [analysisDateOverride, setAnalysisDateOverride] = useState(null);
   const [form, setForm] = useState(() => blankInspection(initialDepartment, today));
@@ -39,6 +39,8 @@ export default function LotWorkspacePage({ client = null, readOnly = false, view
   const busy = saving || transferring || mode === 'loading';
   const canSave = !readOnly && !busy && ['local', 'missing', 'remote'].includes(mode);
   const departments = departmentOptions.length ? departmentOptions : ['Injection', 'Metallisation', 'Assemblage', 'Serigraphie', 'Soudure'];
+  const isDefect = variant === 'defect';
+  const source = isDefect ? lotDefectSource : lotSource;
   const ControlsContainer = readOnly ? 'section' : 'form';
 
   useEffect(() => { setReportLot(null); }, [view]);
@@ -49,13 +51,13 @@ export default function LotWorkspacePage({ client = null, readOnly = false, view
     let cancelled = false;
     setMode('loading');
     setError('');
-    loadLotInspections(client, window.localStorage).then((result) => {
+    loadLotInspections(client, window.localStorage, source).then((result) => {
       if (!cancelled) { setRows(result.rows); setPending(result.pending); setMode(result.mode); setError(result.localError || ''); }
     }).catch((cause) => {
       if (!cancelled) { setMode('error'); setError(cause.message || 'Chargement impossible'); }
     });
     return () => { cancelled = true; };
-  }, [client, reloadCount]);
+  }, [client, reloadCount, source]);
 
   const visibleRows = useMemo(() => rows.filter((row) => row.department === form.department)
     .sort((a, b) => b.inspection_date.localeCompare(a.inspection_date) || String(b.created_at).localeCompare(String(a.created_at))), [rows, form.department]);
@@ -84,14 +86,14 @@ export default function LotWorkspacePage({ client = null, readOnly = false, view
     setSaving(true);
     try {
       const payload = lotInspectionPayload(form, rows.find((row) => row.id === editingId));
-      const saved = await saveLotInspection(client, mode, payload, window.localStorage);
+      const saved = await saveLotInspection(client, mode, payload, window.localStorage, source);
       if (!saved) throw new Error('Enregistrement impossible');
       setRows((current) => [saved, ...current.filter((row) => row.id !== saved.id)]);
       setEditingId(null);
       setForm(blankInspection(form.department, form.inspection_date, { work_order: form.work_order, product_reference: form.product_reference,
         client_name: form.client_name, inspector_name: form.inspector_name }));
       setNotice('Contrôle enregistré.');
-      if (openReport) setReportLot(saved);
+      if (openReport && !isDefect) setReportLot(saved);
     } catch (cause) {
       setError(cause.code === '23505' ? 'Ce lot existe déjà à cette date pour cet OF et cette référence. Modifiez le contrôle existant.' : cause.message);
     } finally { setSaving(false); }
@@ -108,7 +110,7 @@ export default function LotWorkspacePage({ client = null, readOnly = false, view
     if (readOnly || busy || mode !== 'remote') return;
     setTransferring(true); setError(''); setNotice('');
     try {
-      const saved = await transferLocalLots(client, pending, window.localStorage);
+      const saved = await transferLocalLots(client, pending, window.localStorage, source);
       setRows((current) => [...saved, ...current.filter((row) => !saved.some((item) => item.id === row.id))]);
       setPending([]); setNotice('Les contrôles ont été transférés.');
     } catch (cause) { setError(cause.message); } finally { setTransferring(false); }
@@ -120,9 +122,9 @@ export default function LotWorkspacePage({ client = null, readOnly = false, view
 
   return <main className="lot-page">
     <header className="lot-page-header">
-      <div className="lot-heading"><span className="lot-brand"><Package size={20} />LOT</span><div><h1>{t(view === 'reports' ? 'Rapports d’anomalie' : 'Contrôle des lots')}</h1><p>{t(view === 'reports' ? readOnly ? 'Consultez tous les rapports d’anomalie.' : 'Retrouvez les rapports enregistrés et les lots NOK à documenter.' : 'Suivi des décisions et des quantités par département.')}</p></div></div>
+      <div className="lot-heading"><span className="lot-brand"><Package size={20} />{isDefect ? 'LOT DÉFAUT' : 'LOT'}</span><div><h1>{t(view === 'reports' ? 'Rapports d’anomalie' : isDefect ? 'Contrôle des lots défaut' : 'Contrôle des lots')}</h1><p>{t(view === 'reports' ? readOnly ? 'Consultez tous les rapports d’anomalie.' : 'Retrouvez les rapports enregistrés et les lots NOK à documenter.' : isDefect ? 'Suivi des lots défaut et de leurs quantités par département.' : 'Suivi des décisions et des quantités par département.')}</p></div></div>
       <div className="workspace-header-actions"><a href="#"><ArrowLeft size={18} />{t('Retour au tableau de bord')}</a>{!readOnly && <InstallAppButton t={t} />}<SiteMeetingButton /></div>
-      <WorkspaceNavigation current={view} t={t} />
+      <WorkspaceNavigation current={isDefect ? 'defect' : view} t={t} />
     </header>
 
     <section className="lot-toolbar" aria-label={t('Gestion des contrôles de lots')}>
@@ -167,7 +169,7 @@ export default function LotWorkspacePage({ client = null, readOnly = false, view
               <td><input id="lot-defect" aria-label={t('Défaut')} value={form.defect} disabled={!canSave || !form.decision} placeholder={t(form.decision === 'OK' ? 'Défaut constaté (facultatif)' : 'Défaut constaté')} onChange={(event) => update('defect', event.target.value)} /></td>
               <td><select id="lot-action" aria-label={t('Action')} value={form.corrective_action} disabled={!canSave || form.decision !== 'NOK'} onChange={(event) => update('corrective_action', event.target.value)}><option value="">{form.decision === 'NOK' ? t('Choisir') : '—'}</option>{lotActions.map((action) => <option key={action} value={action}>{t(action)}</option>)}</select></td>
               <td><input id="lot-inspector" aria-label={t('Nom du qualiticien')} value={form.inspector_name} disabled={!canSave} onChange={(event) => update('inspector_name', event.target.value)} /></td>
-              <td><div className="lot-draft-actions"><span className="lot-draft-marker">{t(editingId ? 'Modification' : 'Saisie')}</span>{form.decision === 'NOK' && <button className="lot-anomaly-button" type="button" disabled={!canSave} onClick={(event) => saveInspection(event, true)}><FileText size={15} />{t('Rapport d’anomalie')}</button>}</div></td>
+              <td><div className="lot-draft-actions"><span className="lot-draft-marker">{t(editingId ? 'Modification' : 'Saisie')}</span>{!isDefect && form.decision === 'NOK' && <button className="lot-anomaly-button" type="button" disabled={!canSave} onClick={(event) => saveInspection(event, true)}><FileText size={15} />{t('Rapport d’anomalie')}</button>}</div></td>
             </tr>}
             {displayedControls.map((row) => <tr key={row.id} className={row.id === editingId ? 'lot-editing-row' : ''}>
               <td><strong>{row.lot_number}</strong><small className="lot-row-context">{formatDate(row.inspection_date)} · {row.work_order}<br />{row.product_reference} · {row.client_name}</small></td>
@@ -175,7 +177,7 @@ export default function LotWorkspacePage({ client = null, readOnly = false, view
               <td><span className={`lot-decision-badge ${row.decision === 'OK' ? 'lot-is-ok' : 'lot-is-nok'}`}>{row.decision === 'OK' ? <CheckCircle2 size={15} /> : <ShieldAlert size={15} />}{row.decision}</span></td>
               <td>{row.defect || '—'}</td><td>{row.corrective_action ? t(row.corrective_action) : '—'}</td><td>{row.inspector_name}</td>
               <td><div className="lot-row-actions">{!readOnly && <button type="button" className="icon-only" disabled={!canSave} onClick={() => editInspection(row)} aria-label={t('Modifier le lot {lot}', { lot: row.lot_number })}><Edit3 size={17} /></button>}
-                {((!readOnly && row.decision === 'NOK') || row.anomaly_report) && <button type="button" className="lot-anomaly-button" disabled={busy || mode === 'error'} onClick={() => setReportLot(row)}><FileText size={15} />{t('Rapport d’anomalie')}</button>}
+                {!isDefect && ((!readOnly && row.decision === 'NOK') || row.anomaly_report) && <button type="button" className="lot-anomaly-button" disabled={busy || mode === 'error'} onClick={() => setReportLot(row)}><FileText size={15} />{t('Rapport d’anomalie')}</button>}
               </div></td>
             </tr>)}
             {!visibleRows.length && <tr><td colSpan="8" className="empty-row">{t('Aucun lot contrôlé pour ce département.')}</td></tr>}
@@ -193,6 +195,7 @@ export default function LotWorkspacePage({ client = null, readOnly = false, view
       {error && <p className="lot-feedback lot-feedback-error" role="alert">{t(userMessage(error))}</p>}
     </ControlsContainer>
 
+    {!isDefect && <>
     <section className="lot-analysis lot-blocking-analysis" aria-labelledby="lot-blocking-title">
       <div className="lot-section-heading lot-blocking-heading">
         <div><h2 id="lot-blocking-title">{t('Évolution des blocages')} — {t(form.department)}</h2><p>{t('Tout l’historique')}</p></div>
@@ -239,6 +242,7 @@ export default function LotWorkspacePage({ client = null, readOnly = false, view
         </ComposedChart>
       </ResponsiveContainer>}
     </section>
+    </>}
     <LotDefectPareto rows={rows} department={form.department} departmentOptions={departments} allHistory today={today} mode={mode} t={t} locale={locale} />
     </>}
   </main>;

@@ -65,10 +65,12 @@ export default function LotDefectPareto({ rows, department, departmentOptions = 
     && (!client || filterKey(row.client_name) === filterKey(client)))) : [],
   [departmentRows, range.from, range.to, reference, client, validRange]);
   const total = data.reduce((sum, entry) => sum + entry.count, 0);
+  const chartData = useMemo(() => data.map((entry) => ({ ...entry, share: total ? entry.count / total * 100 : 0 })), [data, total]);
   const minimum = data.at(-1)?.count || 0;
   const maximum = data[0]?.count || 0;
   const quantityColor = (count) => `hsl(${maximum === minimum ? 25 : 45 * (1 - (count - minimum) / (maximum - minimum))} 85% 48%)`;
   const percent = (value) => `${Number(value).toLocaleString(locale, { maximumFractionDigits: 1 })} %`;
+  const barLabel = (value, entry) => { const share = entry?.payload?.share ?? entry?.share; return share == null ? Number(value).toLocaleString(locale) : `${Number(value).toLocaleString(locale)} (${percent(share)})`; };
   const ready = !['loading', 'error'].includes(mode);
   const formatDate = (date) => new Date(`${date}T12:00:00`).toLocaleDateString(locale);
   const rangeLabel = periodMode === 'cumulative' ? allHistory ? t('Tout l’historique') : monthLabel : validRange ? `${formatDate(range.from)} — ${formatDate(range.to)}` : t('Période');
@@ -133,7 +135,7 @@ export default function LotDefectPareto({ rows, department, departmentOptions = 
           <div className="lot-pareto-chart-scroll">
             <div className="lot-pareto-chart" style={{ minWidth: Math.max(600, data.length * 160 + 120) }}>
               <ResponsiveContainer width="100%" height={360}>
-                <ComposedChart data={data} margin={{ top: 30, right: 28, bottom: 16, left: 8 }} accessibilityLayer>
+                <ComposedChart data={chartData} margin={{ top: 34, right: 28, bottom: 16, left: 8 }} accessibilityLayer>
                   <CartesianGrid stroke="#e1e8ef" vertical={false} />
                   <XAxis dataKey="defect" interval={0} height={80} tick={<DefectAxisTick />} tickLine={false} />
                   <YAxis yAxisId="defects" allowDecimals={false} domain={[0, (maximum) => Math.max(1, Math.ceil(maximum * 1.15))]} width={55} />
@@ -144,9 +146,11 @@ export default function LotDefectPareto({ rows, department, departmentOptions = 
                   <ReferenceLine yAxisId="percent" y={80} stroke="#9baabd" strokeDasharray="5 5" label={{ value: '80 %', position: 'insideTopLeft', fill: '#60738b', fontSize: 11 }} />
                   <Bar yAxisId="defects" dataKey="count" name={t('Nombre de défauts')} fill="#e28212" legendType="none" maxBarSize={64} radius={[4, 4, 0, 0]} isAnimationActive={false}>
                     {data.map((entry) => <Cell key={entry.defect} fill={quantityColor(entry.count)} />)}
-                    <LabelList dataKey="count" position="top" fill="#24466e" fontSize={12} formatter={(value) => Number(value).toLocaleString(locale)} />
+                    <LabelList dataKey="count" position="top" fill="#24466e" fontSize={13} fontWeight={700} formatter={barLabel} />
                   </Bar>
-                  <Line yAxisId="percent" dataKey="cumulativePercent" name={t('Cumul (%)')} type="linear" stroke="#c42b76" strokeWidth={3} dot={{ r: 4 }} isAnimationActive={false} />
+                  <Line yAxisId="percent" dataKey="cumulativePercent" name={t('Cumul (%)')} type="linear" stroke="#c42b76" strokeWidth={3} dot={{ r: 4 }} isAnimationActive={false}>
+                    <LabelList dataKey="cumulativePercent" position="top" offset={12} fill="#c42b76" fontSize={12} formatter={percent} />
+                  </Line>
                 </ComposedChart>
               </ResponsiveContainer>
             </div>
@@ -158,8 +162,8 @@ export default function LotDefectPareto({ rows, department, departmentOptions = 
           <details className="lot-pareto-details">
             <summary>{t('Voir les données du Pareto')}</summary>
             <div className="lot-table-scroll"><table className="lot-inspections-table">
-              <thead><tr><th scope="col">{t('Défaut')}</th><th scope="col">{t('Nombre de défauts')}</th><th scope="col">{t('Cumul (%)')}</th></tr></thead>
-              <tbody>{data.map((entry) => <tr key={entry.defect}><th scope="row"><span className="lot-defect-color" style={{ backgroundColor: quantityColor(entry.count) }} aria-hidden="true" />{entry.defect}</th><td>{entry.count.toLocaleString(locale)}</td><td>{percent(entry.cumulativePercent)}</td></tr>)}</tbody>
+              <thead><tr><th scope="col">{t('Défaut')}</th><th scope="col">{t('Nombre de défauts')}</th><th scope="col">{t('Part (%)')}</th><th scope="col">{t('Cumul (%)')}</th></tr></thead>
+              <tbody>{data.map((entry) => <tr key={entry.defect}><th scope="row"><span className="lot-defect-color" style={{ backgroundColor: quantityColor(entry.count) }} aria-hidden="true" />{entry.defect}</th><td>{entry.count.toLocaleString(locale)}</td><td>{percent(total ? entry.count / total * 100 : 0)}</td><td>{percent(entry.cumulativePercent)}</td></tr>)}</tbody>
             </table></div>
           </details>
         </>}

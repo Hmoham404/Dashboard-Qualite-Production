@@ -619,6 +619,49 @@ Machine de developpement &sechage des cadres|Screen developing and drying machin
 Boite d Impression UV pour ecran serigraphie|UV exposure box for screen printing|صندوق تعريض بالأشعة فوق البنفسجية للطباعة بالشاشة|丝网印刷紫外曝光箱|Unità esposizione UV per serigrafia
 Machine serigraphie|Screen printing machine|آلة طباعة بالشاشة|丝网印刷机|Macchina serigrafica
 Machine de soudage par utrasons|Ultrasonic welding machine|آلة لحام بالموجات فوق الصوتية|超声波焊接机|Saldatrice a ultrasuoni
+Tournée Matinale|Morning Round|الجولة الصباحية|晨巡|Giro mattutino
+Modifier l’action|Edit action|تعديل الإجراء|编辑措施|Modifica azione
+Mois|Month|الشهر|月份|Mese
+N°|No.|الرقم|编号|N.
+Date d’ouverture|Open date|تاريخ الفتح|开启日期|Data di apertura
+Zone|Zone|المنطقة|区域|Zona
+Action / tâche|Action / task|الإجراء / المهمة|措施 / 任务|Azione / attività
+Précision d’échéance|Deadline note|ملاحظة الموعد النهائي|截止说明|Nota sulla scadenza
+Planifiée|Planned|مخطط|已计划|Pianificata
+Clôturée|Closed|مغلق|已关闭|Chiusa
+Zone non renseignée|Zone not specified|المنطقة غير محددة|未填写区域|Zona non indicata
+Supprimer cette action ?|Delete this action?|حذف هذا الإجراء؟|删除此措施？|Eliminare questa azione?
+Suivi des actions issues de la réunion de tournée matinale des ateliers.|Follow-up of actions from the workshops’ morning round meeting.|متابعة الإجراءات الناتجة عن اجتماع الجولة الصباحية للورش.|跟踪车间晨巡会议产生的措施。|Monitoraggio delle azioni della riunione del giro mattutino dei reparti.
+Filtres de la Tournée Matinale|Morning Round filters|مرشحات الجولة الصباحية|晨巡筛选|Filtri del giro mattutino
+Tous les mois|All months|كل الأشهر|所有月份|Tutti i mesi
+Toutes les zones|All zones|كل المناطق|所有区域|Tutte le zone
+Tous les statuts|All statuses|كل الحالات|所有状态|Tutti gli stati
+Ces actions sont conservées sur cet appareil.|These actions are stored on this device.|هذه الإجراءات محفوظة على هذا الجهاز.|这些措施保存在此设备上。|Queste azioni sono salvate su questo dispositivo.
+Taux d’avancement|Progress rate|نسبة التقدم|进度率|Tasso di avanzamento
+{closed} action(s) clôturée(s) sur {total}|{closed} of {total} action(s) closed|تم إغلاق {closed} من أصل {total} إجراء|已关闭 {closed} / {total} 项措施|{closed} azione/i chiusa/e su {total}
+Clôturées|Closed|المغلقة|已关闭|Chiuse
+Planifiées|Planned|المخططة|已计划|Pianificate
+En retard|Overdue|متأخرة|已逾期|In ritardo
+Avancement par mois|Progress by month|التقدم حسب الشهر|按月份进度|Avanzamento per mese
+Avancement par zone|Progress by zone|التقدم حسب المنطقة|按区域进度|Avanzamento per zona
+Aucune action enregistrée.|No action recorded.|لا توجد إجراءات مسجلة.|没有已记录的措施。|Nessuna azione registrata.
+Aucune action pour ces filtres.|No action for these filters.|لا توجد إجراءات لهذه المرشحات.|没有符合筛选条件的措施。|Nessuna azione per questi filtri.
+Pour utiliser la Tournée Matinale en ligne, exécutez supabase-morning-round.sql dans Supabase, puis actualisez.|To use the Morning Round online, run supabase-morning-round.sql in Supabase, then refresh.|لاستخدام الجولة الصباحية عبر الإنترنت، شغّل supabase-morning-round.sql في Supabase ثم حدّث الصفحة.|要在线使用晨巡，请在 Supabase 中运行 supabase-morning-round.sql，然后刷新。|Per usare il giro mattutino online, esegui supabase-morning-round.sql in Supabase e poi aggiorna.
+Vérifiez les champs de l’action.|Check the action fields.|تحقق من حقول الإجراء.|请检查措施字段。|Controlla i campi dell’azione.
+Enregistrement impossible|Unable to save|تعذر الحفظ|无法保存|Impossibile salvare
+Suppression impossible|Unable to delete|تعذر الحذف|无法删除|Impossibile eliminare
+Les données locales de la Tournée Matinale sont illisibles.|The local Morning Round data cannot be read.|بيانات الجولة الصباحية المحلية غير قابلة للقراءة.|无法读取本地晨巡数据。|I dati locali del giro mattutino sono illeggibili.
+Numéro attribué automatiquement|Number assigned automatically|يُعيَّن الرقم تلقائيًا|编号自动分配|Numero assegnato automaticamente
+Choisir une zone|Choose a zone|اختر منطقة|选择区域|Scegli una zona
+Autre zone…|Other zone…|منطقة أخرى…|其他区域…|Altra zona…
+Nouvelle zone|New zone|منطقة جديدة|新区域|Nuova zona
+Réduire aux 5 premières actions|Show only the first 5 actions|عرض أول 5 إجراءات فقط|仅显示前 5 项措施|Mostra solo le prime 5 azioni
+Afficher tout ({count})|Show all ({count})|عرض الكل ({count})|显示全部 ({count})|Mostra tutto ({count})
+Afficher la liste|Show the list|عرض القائمة|显示列表|Mostra l’elenco
+LOT Défaut|Defect LOT|دفعات العيوب|缺陷批次|LOT Difetti
+Contrôle des lots défaut|Defect lot control|مراقبة دفعات العيوب|缺陷批次检验|Controllo lotti difettosi
+Suivi des lots défaut et de leurs quantités par département.|Defect lot and quantity tracking by department.|متابعة دفعات العيوب وكمياتها حسب القسم.|按部门跟踪缺陷批次及数量。|Monitoraggio dei lotti difettosi e delle quantità per reparto.
+Part (%)|Share (%)|الحصة (%)|占比 (%)|Quota (%)
 `.trim().split('\n').map((row) => row.split('|'));
 
 export const messages = Object.fromEntries(languages.map(({ code }) => [code, {}]));

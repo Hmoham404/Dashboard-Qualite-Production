@@ -51,6 +51,7 @@ import DefectEvolutionDialog, { DefectBar } from './DefectEvolutionDialog.jsx';
 import { extractArticleReference, extractClientName, extractQualityNote, buildQualityNote } from './qualityNote.js';
 import { filterProductionByClient, productionClientKey, productionClients } from './productionFilters.js';
 import LotWorkspacePage from './LotWorkspacePage.jsx';
+import MorningRoundPage from './MorningRoundPage.jsx';
 import SortingWorkspace from './SortingWorkspace.jsx';
 import SiteMeetingFrame, { SiteMeetingButton } from './SiteMeetingFrame.jsx';
 import WorkspaceNavigation from './WorkspaceNavigation.jsx';
@@ -392,7 +393,8 @@ function App() {
   const [meetingMode, setMeetingMode] = useState(false);
   const sheetPanelRef = useRef(null);
   const [workspaceRoute, setWorkspaceRoute] = useState(() => window.location.hash);
-  const showLotPage = ['#lot', '#reports'].includes(workspaceRoute);
+  const showLotPage = ['#lot', '#reports', '#defect'].includes(workspaceRoute);
+  const showMorningPage = workspaceRoute === '#morning';
   useEffect(() => {
     const updatePage = () => setWorkspaceRoute(window.location.hash);
     window.addEventListener('hashchange', updatePage);
@@ -439,9 +441,9 @@ function App() {
   useEffect(() => {
     document.documentElement.lang = language;
     document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
-    document.title = showLotPage ? `${t(workspaceRoute === '#reports' ? 'Rapports d’anomalie' : 'Contrôle des lots')} — LOT` : t('Dashboard Qualite & Production');
+    document.title = showMorningPage ? `${t('Tournée Matinale')}` : showLotPage ? `${t(workspaceRoute === '#reports' ? 'Rapports d’anomalie' : workspaceRoute === '#defect' ? 'Contrôle des lots défaut' : 'Contrôle des lots')} — LOT` : t('Dashboard Qualite & Production');
     try { localStorage.setItem(languageStorageKey, language); } catch { /* Storage may be disabled. */ }
-  }, [language, t, showLotPage, workspaceRoute]);
+  }, [language, t, showLotPage, showMorningPage, workspaceRoute]);
 
   const [activeDept, setActiveDept] = useState('Injection');
   const [entries, setEntries] = useState([]);
@@ -1168,7 +1170,7 @@ function App() {
 
   return (
     <SiteMeetingFrame onModeChange={setMeetingMode} t={t}>
-    <main className="shell" hidden={showLotPage}>
+    <main className="shell" hidden={showLotPage || showMorningPage}>
       <header className="topbar">
         <div className="brand">
           <div>
@@ -1206,6 +1208,8 @@ function App() {
         </div>
         <div className="month-actions">
           <a className="lot-button" href="#lot">{t('LOT')}</a>
+          <a className="lot-button" href="#defect">{t('LOT Défaut')}</a>
+          <a className="lot-button" href="#morning">{t('Tournée Matinale')}</a>
           <button type="button" disabled={dataLoading || closingMonth} onClick={() => setReloadCount((count) => count + 1)}><RefreshCcw size={16} />{t('Actualiser')}</button>
           <button className="export-button" type="button" disabled={closingMonth || (!selectedClosure && !archiveReady)} onClick={() => exportExcel()}><FileDown size={16} />{t('Exporter le mois')}</button>
           <button className="primary" type="button" disabled={meetingMode || closingMonth || Boolean(selectedClosure) || selectedMonth >= currentMonth || !archiveReady || closureState !== 'ready'} onClick={() => { setMonthExportError(''); setShowCloseMonth(true); }}>{t('Clôturer le mois')}</button>
@@ -1605,9 +1609,10 @@ function App() {
         </div>
       )}
     </main>
-    {showLotPage && <LotWorkspacePage client={supabase} readOnly={meetingMode} view={workspaceRoute === '#reports' ? 'reports' : 'lot'} departmentOptions={departments.map((department) => department.key)} initialDepartment={activeDept}
+    {showLotPage && <LotWorkspacePage variant={workspaceRoute === '#defect' ? 'defect' : 'lot'} client={supabase} readOnly={meetingMode} view={workspaceRoute === '#reports' ? 'reports' : 'lot'} departmentOptions={departments.map((department) => department.key)} initialDepartment={activeDept}
       initialMonth={selectedMonth} today={today} references={references.map((reference) => reference.reference)} clients={productionClients(entries)}
       workOrders={entries.map((row) => row.work_order)} t={t} locale={locale} />}
+    {showMorningPage && <MorningRoundPage client={supabase} readOnly={meetingMode} today={today} t={t} locale={locale} />}
     </SiteMeetingFrame>
   );
 }

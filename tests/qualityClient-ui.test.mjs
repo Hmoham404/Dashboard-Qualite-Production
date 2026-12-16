@@ -98,7 +98,7 @@ test('client filtering covers departments, charts and history; quality client su
     assert.equal(window.getComputedStyle(resetButton()).height, '42px');
     assert.ok(document.querySelector('.topbar .site-meeting-toggle'), 'Meeting button is in the top header');
     assert.equal(document.querySelector('.site-meeting-controls'), null, 'No bottom meeting bar');
-    assert.deepEqual([...document.querySelectorAll('.topbar .workspace-navigation a')].map((link) => link.hash), ['', '#lot', '#reports']);
+    assert.deepEqual([...document.querySelectorAll('.topbar .workspace-navigation a')].map((link) => link.hash), ['', '#lot', '#defect', '#reports', '#morning']);
     assert.ok(!/Supabase|\.env|\.sql\b/.test(document.body.textContent), 'Backend configuration is not displayed in the dashboard');
     assert.equal(window.getComputedStyle(document.querySelector('.history-top-button')).minHeight, '40px');
     const complaintPanel = () => document.querySelector('.customer-complaints');
