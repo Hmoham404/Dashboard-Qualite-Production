@@ -1,9 +1,48 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Bar, CartesianGrid, Cell, ComposedChart, LabelList, Legend, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { lotDefectQuantities } from './lotInspections.js';
+import { Bar, BarChart, CartesianGrid, Cell, ComposedChart, LabelList, Legend, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { lotDefectKey, lotDefectQuantities, parseLotDefects } from './lotInspections.js';
 import { entryDateForMonth, localDateKey, monthBounds } from './monthly.js';
 import { analysisDates } from './scrapAnalysis.js';
 import { productionClientKey as filterKey } from './productionFilters.js';
+
+const segmentColor = (index) => `hsl(${(index * 137.508) % 360} 68% ${index % 2 ? 46 : 54}%)`;
+
+function StackedLotBars({ data, rows, percent, t, locale }) {
+  const indexByKey = new Map(data.map((entry, index) => [lotDefectKey(entry.defect), index]));
+  const lots = rows.map((row) => {
+    const bar = { id: row.id, lot: row.lot_number, date: row.inspection_date, total: 0 };
+    for (const { defect, count } of parseLotDefects(row.defect)) {
+      const index = indexByKey.get(lotDefectKey(defect));
+      bar[`d${index}`] = (bar[`d${index}`] || 0) + count;
+      bar.total += count;
+    }
+    return bar;
+  }).filter((bar) => bar.total > 0).sort((a, b) => b.total - a.total || a.lot.localeCompare(b.lot, 'fr'));
+  const grand = lots.reduce((sum, bar) => sum + bar.total, 0);
+  const lotName = (id) => lots.find((bar) => bar.id === id)?.lot ?? '';
+  return <div className="lot-stacked-defects">
+    <div className="lot-pareto-chart-scroll"><div className="lot-pareto-chart" style={{ minWidth: Math.max(600, lots.length * 90 + 120) }}>
+      <ResponsiveContainer width="100%" height={380}>
+        <ComposedChart data={lots} margin={{ top: 30, right: 20, bottom: 16, left: 8 }} accessibilityLayer>
+          <CartesianGrid stroke="#e1e8ef" vertical={false} />
+          <XAxis dataKey="id" interval={0} height={50} tickLine={false} tick={{ fontSize: 12, fill: '#35506b', fontWeight: 650 }} tickFormatter={lotName} />
+          <YAxis allowDecimals={false} domain={[0, (maximum) => Math.max(1, Math.ceil(maximum * 1.15))]} width={50} />
+          <Tooltip cursor={{ fill: 'rgba(36, 98, 160, .06)' }} content={({ active, payload }) => {
+            const bar = payload?.[0]?.payload;
+            if (!active || !bar) return null;
+            return <div className="chart-tooltip"><strong>{t('Numéro de lot')} : {bar.lot}</strong><div>{new Date(`${bar.date}T12:00:00`).toLocaleDateString(locale)}</div>
+              {data.map((entry, index) => bar[`d${index}`] ? <div key={entry.defect}><span className="lot-defect-color" style={{ backgroundColor: segmentColor(index) }} aria-hidden="true" /> {entry.defect} : {bar[`d${index}`].toLocaleString(locale)} ({percent(bar[`d${index}`] / bar.total * 100)})</div> : null)}
+              <div><strong>{t('Total')} : {bar.total.toLocaleString(locale)}</strong></div></div>;
+          }} />
+          <Bar dataKey="total" name={t('Nombre de défauts')} fill="#2462a0" maxBarSize={64} radius={[4, 4, 0, 0]} isAnimationActive={false}>
+            <LabelList dataKey="total" position="top" fill="#17364c" fontSize={13} fontWeight={800} formatter={(value) => Number(value).toLocaleString(locale)} />
+          </Bar>
+        </ComposedChart>
+      </ResponsiveContainer>
+    </div></div>
+    <p className="lot-chart-rule"><strong>{t('Total')} : {grand.toLocaleString(locale)}</strong> — {t('Une barre par lot.')}</p>
+  </div>;
+}
 
 function DefectAxisTick({ x, y, payload }) {
   const text = String(payload.value);
@@ -35,7 +74,7 @@ function DefectAxisTick({ x, y, payload }) {
   </g>;
 }
 
-export default function LotDefectPareto({ rows, department, departmentOptions = ['Injection', 'Metallisation', 'Assemblage', 'Serigraphie', 'Soudure'], month = localDateKey().slice(0, 7), today = localDateKey(), monthLabel, allHistory = false, mode, t, locale }) {
+export default function LotDefectPareto({ rows, department, departmentOptions = ['Injection', 'Metallisation', 'Assemblage', 'Serigraphie', 'Soudure'], month = localDateKey().slice(0, 7), today = localDateKey(), monthLabel, allHistory = false, stacked = false, mode, t, locale }) {
   const [selectedDepartment, setSelectedDepartment] = useState(department);
   useEffect(() => { setSelectedDepartment(department); }, [department]);
   const [reference, setReference] = useState('');
@@ -59,18 +98,18 @@ export default function LotDefectPareto({ rows, department, departmentOptions = 
   };
   const references = useMemo(() => options('product_reference'), [departmentRows]);
   const clients = useMemo(() => options('client_name'), [departmentRows]);
-  const data = useMemo(() => validRange ? lotDefectQuantities(departmentRows.filter((row) =>
+  const filteredRows = useMemo(() => validRange ? departmentRows.filter((row) =>
     row.inspection_date >= range.from && row.inspection_date <= range.to
     && (!reference || filterKey(row.product_reference) === filterKey(reference))
-    && (!client || filterKey(row.client_name) === filterKey(client)))) : [],
-  [departmentRows, range.from, range.to, reference, client, validRange]);
+    && (!client || filterKey(row.client_name) === filterKey(client))) : [], [departmentRows, range.from, range.to, reference, client, validRange]);
+  const data = useMemo(() => lotDefectQuantities(filteredRows), [filteredRows]);
   const total = data.reduce((sum, entry) => sum + entry.count, 0);
   const chartData = useMemo(() => data.map((entry) => ({ ...entry, share: total ? entry.count / total * 100 : 0 })), [data, total]);
   const minimum = data.at(-1)?.count || 0;
   const maximum = data[0]?.count || 0;
   const quantityColor = (count) => `hsl(${maximum === minimum ? 25 : 45 * (1 - (count - minimum) / (maximum - minimum))} 85% 48%)`;
   const percent = (value) => `${Number(value).toLocaleString(locale, { maximumFractionDigits: 1 })} %`;
-  const barLabel = (value, entry) => { const share = entry?.payload?.share ?? entry?.share; return share == null ? Number(value).toLocaleString(locale) : `${Number(value).toLocaleString(locale)} (${percent(share)})`; };
+  const barLabel = (value, entry) => { if (!stacked) return Number(value).toLocaleString(locale); const share = entry?.payload?.share ?? entry?.share; return share == null ? Number(value).toLocaleString(locale) : `${Number(value).toLocaleString(locale)} (${percent(share)})`; };
   const ready = !['loading', 'error'].includes(mode);
   const formatDate = (date) => new Date(`${date}T12:00:00`).toLocaleDateString(locale);
   const rangeLabel = periodMode === 'cumulative' ? allHistory ? t('Tout l’historique') : monthLabel : validRange ? `${formatDate(range.from)} — ${formatDate(range.to)}` : t('Période');
@@ -131,7 +170,16 @@ export default function LotDefectPareto({ rows, department, departmentOptions = 
     {!ready ? <p className="empty-row" role="status">{t(mode === 'loading' ? 'Chargement des données…' : 'Chargement impossible')}</p>
       : !validRange ? <p id="lot-pareto-period-error" className="defect-breakdown-error" role="alert">{t('Choisissez une période valide : la date de fin doit suivre la date de début.')}</p>
       : !data.length ? <p className="empty-row" role="status">{t('Aucun défaut renseigné pour cette sélection.')}</p>
-        : <>
+        : stacked ? <>
+          <StackedLotBars data={data} rows={filteredRows} percent={percent} t={t} locale={locale} />
+          <details className="lot-pareto-details">
+            <summary>{t('Voir les données du Pareto')}</summary>
+            <div className="lot-table-scroll"><table className="lot-inspections-table">
+              <thead><tr><th scope="col">{t('Défaut')}</th><th scope="col">{t('Nombre de défauts')}</th><th scope="col">{t('Part (%)')}</th></tr></thead>
+              <tbody>{data.map((entry, index) => <tr key={entry.defect}><th scope="row"><span className="lot-defect-color" style={{ backgroundColor: segmentColor(index) }} aria-hidden="true" />{entry.defect}</th><td>{entry.count.toLocaleString(locale)}</td><td>{percent(total ? entry.count / total * 100 : 0)}</td></tr>)}</tbody>
+            </table></div>
+          </details>
+        </> : <>
           <div className="lot-pareto-chart-scroll">
             <div className="lot-pareto-chart" style={{ minWidth: Math.max(600, data.length * 160 + 120) }}>
               <ResponsiveContainer width="100%" height={360}>
@@ -149,7 +197,7 @@ export default function LotDefectPareto({ rows, department, departmentOptions = 
                     <LabelList dataKey="count" position="top" fill="#24466e" fontSize={13} fontWeight={700} formatter={barLabel} />
                   </Bar>
                   <Line yAxisId="percent" dataKey="cumulativePercent" name={t('Cumul (%)')} type="linear" stroke="#c42b76" strokeWidth={3} dot={{ r: 4 }} isAnimationActive={false}>
-                    <LabelList dataKey="cumulativePercent" position="top" offset={12} fill="#c42b76" fontSize={12} formatter={percent} />
+                    {stacked && <LabelList dataKey="cumulativePercent" position="top" offset={12} fill="#c42b76" fontSize={12} formatter={percent} />}
                   </Line>
                 </ComposedChart>
               </ResponsiveContainer>
@@ -162,8 +210,8 @@ export default function LotDefectPareto({ rows, department, departmentOptions = 
           <details className="lot-pareto-details">
             <summary>{t('Voir les données du Pareto')}</summary>
             <div className="lot-table-scroll"><table className="lot-inspections-table">
-              <thead><tr><th scope="col">{t('Défaut')}</th><th scope="col">{t('Nombre de défauts')}</th><th scope="col">{t('Part (%)')}</th><th scope="col">{t('Cumul (%)')}</th></tr></thead>
-              <tbody>{data.map((entry) => <tr key={entry.defect}><th scope="row"><span className="lot-defect-color" style={{ backgroundColor: quantityColor(entry.count) }} aria-hidden="true" />{entry.defect}</th><td>{entry.count.toLocaleString(locale)}</td><td>{percent(total ? entry.count / total * 100 : 0)}</td><td>{percent(entry.cumulativePercent)}</td></tr>)}</tbody>
+              <thead><tr><th scope="col">{t('Défaut')}</th><th scope="col">{t('Nombre de défauts')}</th>{stacked && <th scope="col">{t('Part (%)')}</th>}<th scope="col">{t('Cumul (%)')}</th></tr></thead>
+              <tbody>{data.map((entry) => <tr key={entry.defect}><th scope="row"><span className="lot-defect-color" style={{ backgroundColor: quantityColor(entry.count) }} aria-hidden="true" />{entry.defect}</th><td>{entry.count.toLocaleString(locale)}</td>{stacked && <td>{percent(total ? entry.count / total * 100 : 0)}</td>}<td>{percent(entry.cumulativePercent)}</td></tr>)}</tbody>
             </table></div>
           </details>
         </>}

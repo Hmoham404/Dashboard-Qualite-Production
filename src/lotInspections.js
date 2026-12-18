@@ -109,11 +109,13 @@ export function parseLotDefects(value) {
   return entries;
 }
 
+export const lotDefectKey = (defect) => defect.toLocaleLowerCase('fr').replace(/\b(rayure|frottement|bavure|particule)s\b/g, '$1');
+
 export function lotDefectQuantities(rows) {
   const defects = new Map();
   for (const row of rows) {
     for (const { defect, count } of parseLotDefects(row.defect)) {
-      const key = defect.toLocaleLowerCase('fr').replace(/\b(rayure|frottement|bavure|particule)s\b/g, '$1');
+      const key = lotDefectKey(defect);
       const entry = defects.get(key) || { defect, count: 0 };
       entry.count += count;
       defects.set(key, entry);

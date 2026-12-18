@@ -243,7 +243,7 @@ export default function LotWorkspacePage({ variant = 'lot', client = null, readO
       </ResponsiveContainer>}
     </section>
     </>}
-    <LotDefectPareto rows={rows} department={form.department} departmentOptions={departments} allHistory today={today} mode={mode} t={t} locale={locale} />
+    <LotDefectPareto stacked={isDefect} rows={rows} department={form.department} departmentOptions={departments} allHistory today={today} mode={mode} t={t} locale={locale} />
     </>}
   </main>;
 }

@@ -662,6 +662,8 @@ LOT Défaut|Defect LOT|دفعات العيوب|缺陷批次|LOT Difetti
 Contrôle des lots défaut|Defect lot control|مراقبة دفعات العيوب|缺陷批次检验|Controllo lotti difettosi
 Suivi des lots défaut et de leurs quantités par département.|Defect lot and quantity tracking by department.|متابعة دفعات العيوب وكمياتها حسب القسم.|按部门跟踪缺陷批次及数量。|Monitoraggio dei lotti difettosi e delle quantità per reparto.
 Part (%)|Share (%)|الحصة (%)|占比 (%)|Quota (%)
+Total|Total|الإجمالي|总计|Totale
+Une barre par lot.|One bar per lot.|عمود لكل دفعة.|每个批次一根柱。|Una barra per lotto.
 `.trim().split('\n').map((row) => row.split('|'));
 
 export const messages = Object.fromEntries(languages.map(({ code }) => [code, {}]));
