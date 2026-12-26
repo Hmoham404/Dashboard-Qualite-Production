@@ -14,7 +14,7 @@ const fieldHints = {
   corrective_effectiveness: 'Décrivez les résultats obtenus et les vérifications de l’efficacité.',
 };
 
-export default function AnomalyReportPage({ lot, client, mode, readOnly = false, sourceView = 'lot', onBack, onSaved, t = (value) => value, locale = 'fr-FR', downloadReport = downloadAnomalyReport }) {
+export default function AnomalyReportPage({ lot, client, mode, readOnly = false, sourceView = 'lot', source, workspaceLabel = 'LOT FQC', onBack, onSaved, t = (value) => value, locale = 'fr-FR', downloadReport = downloadAnomalyReport }) {
   const [fields, setFields] = useState(() => Object.fromEntries(anomalyFields.map(([key]) => [key, lot.anomaly_report?.[key] || ''])));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -32,10 +32,10 @@ export default function AnomalyReportPage({ lot, client, mode, readOnly = false,
     setBusy(true);
     let saved;
     try {
-      saved = await saveAnomalyReport(client, mode, lot, fields, window.localStorage);
+      saved = await saveAnomalyReport(client, mode, lot, fields, window.localStorage, source);
       onSaved(saved);
       setNotice('Rapport enregistré.');
-      if (download) await downloadReport(saved.anomaly_report);
+      if (download) await downloadReport(saved.anomaly_report, { workspaceLabel });
     } catch (cause) {
       setError(saved ? 'Rapport enregistré, mais le téléchargement a échoué. Réessayez.' : cause.message);
     } finally { setBusy(false); }
@@ -49,8 +49,8 @@ export default function AnomalyReportPage({ lot, client, mode, readOnly = false,
 
   return <main className="lot-page anomaly-report-page">
     <header className="lot-page-header">
-      <div className="lot-heading"><span className="lot-brand"><FileText size={20} />LOT</span><div><h1>{t('Rapport d’anomalie')}</h1><p>{lot.anomaly_report ? anomalyReportNumber(lot.anomaly_report) : t('Nouveau rapport')} · {context.lot_number}</p></div></div>
-      <div className="workspace-header-actions"><button type="button" disabled={busy} onClick={onBack}><ArrowLeft size={18} />{t(sourceView === 'reports' ? 'Retour aux rapports' : 'Retour aux contrôles')}</button><SiteMeetingButton /></div>
+      <div className="lot-heading"><span className="lot-brand"><FileText size={20} />{workspaceLabel}</span><div><h1>{t('Rapport d’anomalie')}</h1><p>{lot.anomaly_report ? anomalyReportNumber(lot.anomaly_report) : t('Nouveau rapport')} · {context.lot_number}</p></div></div>
+      <div className="workspace-header-actions"><button type="button" disabled={busy} onClick={onBack}><ArrowLeft size={18} />{t(sourceView.endsWith('reports') ? 'Retour aux rapports' : 'Retour aux contrôles')}</button><SiteMeetingButton /></div>
       <WorkspaceNavigation current={sourceView} onNavigate={onBack} t={t} />
     </header>
     <ReportContainer className="anomaly-report-form" noValidate={readOnly ? undefined : true} onSubmit={readOnly ? undefined : (event) => { event.preventDefault(); persist(); }}>

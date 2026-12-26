@@ -58,7 +58,16 @@
 .lot-inspections-table th:nth-child(1) { width: 18%; }
 .lot-inspections-table th:nth-child(2), .lot-inspections-table th:nth-child(3) { width: 9%; }
 .lot-inspections-table th:nth-child(4) { width: 8%; }
-.lot-inspections-table th:nth-child(5) { width: 14%; }
+.lot-inspections-table th:nth-child(5) { width: 320px; }
+.lot-defect-editor { display: grid; gap: 8px; }
+.lot-defect-labels, .lot-defect-entry { display: grid; grid-template-columns: minmax(100px, 1fr) 76px 28px; gap: 6px; align-items: center; }
+.lot-defect-labels { font-size: .7rem; color: #526a7b; }
+.lot-defect-entry .icon-only { width: 28px; min-width: 28px; padding: 0; }
+.lot-add-defect { display: inline-flex; align-items: center; justify-self: start; gap: 6px; min-height: 30px; padding: 4px 8px; font-size: .75rem; }
+.lot-defect-values { display: grid; gap: 5px; margin: 0; }
+.lot-defect-values > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.lot-defect-values dt { overflow-wrap: anywhere; }
+.lot-defect-values dd { margin: 0; min-width: 36px; text-align: end; font-weight: 700; font-variant-numeric: tabular-nums; }
 .lot-inspections-table th:nth-child(6) { width: 10%; }
 .lot-inspections-table th:nth-child(7) { width: 16%; }
 .lot-inspections-table th:nth-child(8) { width: 176px; }

@@ -10,8 +10,8 @@ const readSql = (name) => readFileSync(new URL(`../${name}`, import.meta.url), '
   .replace('create extension if not exists pgcrypto;', '');
 const install = readSql('supabase-install-complete.sql');
 const enabled = { skip: !process.env.PGLITE_MODULE };
-const expectedTables = ['customer_complaints', 'lot_inspections', 'machines', 'mod_assignments',
-  'monthly_closures', 'product_references', 'production_entries', 'sorting_hours'];
+const expectedTables = ['customer_complaints', 'ipqc_inspections', 'lot_defects', 'lot_inspections', 'machines', 'mod_assignments',
+  'monthly_closures', 'product_references', 'production_entries', 'qoc_inspections', 'sorting_hours'];
 
 async function database() {
   const { PGlite } = await import(pathToFileURL(process.env.PGLITE_MODULE).href);
@@ -56,7 +56,10 @@ test('complete SQL installs every module, allows app operations and preserves re
     await db.exec('reset role;');
     await db.exec(install);
     await db.exec('set role anon;');
-    for (const table of expectedTables) assert.equal((await db.query(`select count(*)::int as n from public.${table}`)).rows[0].n, 1, table);
+    for (const table of expectedTables) {
+      const expected = ['lot_defects', 'ipqc_inspections', 'qoc_inspections'].includes(table) ? 0 : 1;
+      assert.equal((await db.query(`select count(*)::int as n from public.${table}`)).rows[0].n, expected, table);
+    }
     assert.deepEqual((await db.query('select anomaly_report from public.lot_inspections')).rows[0].anomaly_report, report);
     assert.deepEqual((await db.query('select to_jsonb(c) as archive from public.monthly_closures c')).rows[0].archive, archive);
     // Reapplication must preserve the database lock, not merely the archived rows.

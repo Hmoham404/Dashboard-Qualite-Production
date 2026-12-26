@@ -9,7 +9,7 @@ function fontBase64(bytes) {
 
 const cleanText = (value) => String(value ?? '').replace(/\r\n?/g, '\n').replace(/\t/g, '    ').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
 
-export async function createAnomalyReportPdf(report, { fontBytes } = {}) {
+export async function createAnomalyReportPdf(report, { fontBytes, workspaceLabel = 'LOT FQC' } = {}) {
   const { jsPDF } = await import('jspdf');
   if (!fontBytes) {
     const response = await fetch(new URL('./assets/fonts/NotoSans-Regular.ttf', import.meta.url));
@@ -57,7 +57,7 @@ export async function createAnomalyReportPdf(report, { fontBytes } = {}) {
     y += 16;
   };
 
-  text('LOT / QUALITÉ & PRODUCTION', margin, y, 9, [190, 24, 93]); y += 12;
+  text(`${workspaceLabel} / QUALITÉ & PRODUCTION`, margin, y, 9, [190, 24, 93]); y += 12;
   text('Rapport d’anomalie', margin, y, 21); y += 8;
   text(reference, margin, y, 9, [95, 112, 130]); y += 13;
   const context = report.context;
@@ -93,8 +93,8 @@ export async function createAnomalyReportPdf(report, { fontBytes } = {}) {
   return doc;
 }
 
-export async function downloadAnomalyReport(report) {
-  const doc = await createAnomalyReportPdf(report);
+export async function downloadAnomalyReport(report, options) {
+  const doc = await createAnomalyReportPdf(report, options);
   const filename = `rapport_anomalie_${anomalyReportNumber(report)}.pdf`;
   const { isNativeApp, shareNativeFile } = await import('./nativeDownloads.js');
   if (isNativeApp()) await shareNativeFile(doc.output('datauristring').split(',')[1], filename);

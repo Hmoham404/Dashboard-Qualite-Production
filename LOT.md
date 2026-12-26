@@ -41,6 +41,16 @@ Directement sous le tableau et son formulaire, **Évolution des blocages** affic
 
 ## Supabase et stockage local
 
+### Saisie des défauts et de leurs quantités
+
+La colonne **Défaut** contient une ligne par défaut, avec un nom et une quantité entière positive. **Ajouter un defaut** ajoute une ligne ; la croix retire la ligne correspondante. Un lot OK peut rester sans défaut ; un lot NOK exige toujours un défaut et une action.
+
+Les descriptions existantes sont réparties automatiquement entre noms et quantités à l'affichage et à l'ouverture en modification, y compris `5bavures`, `6t.b`, `Particules 103` ou `tâche huile 2`. La quantité peut précéder ou suivre le nom. Les abréviations restent inchangées. Comme auparavant, un défaut ancien sans quantité explicite compte pour 1. La consultation ne réécrit aucune donnée ; **Enregistrer le contrôle** sauvegarde les corrections.
+
+Le stockage conserve le champ texte `defect` existant, compatible avec les rapports et les graphiques. Aucune migration SQL n'est nécessaire. Les quantités de défauts ne modifient pas les quantités du lot ou de l'échantillon.
+
+Dans **LOT DÉFAUT**, le graphique présente par défaut le jour courant. Il additionne les quantités par type de défaut pour le département et le jour sélectionnés, tous lots réunis : une barre par défaut, avec son nom sur l'axe horizontal. Le filtre de date passe en mode **Jour** ; **J-1**, **Cumul** et **Période** permettent de changer la période. Les mentions `OK`, `conforme` et `conformes` restent consultables dans le tableau mais sont exclues des quantités et des pourcentages de défauts. Un lot de décision OK peut toujours contribuer s'il contient un défaut effectivement renseigné.
+
 Pour autoriser la réutilisation des numéros de lot à des dates différentes sur une base existante, exécuter **`supabase-lot-daily-identity.sql`**, puis actualiser l’application. Cette migration conserve tous les contrôles et rapports ; les doublons du même jour restent interdits. Les scripts d’installation LOT et complète incluent aussi cette règle.
 
 

@@ -3,6 +3,8 @@ import { monthDates, readAllRows } from './monthly.js';
 export const lotStorageKey = 'quality_lot_inspections_v1';
 export const lotSource = { table: 'lot_inspections', storageKey: lotStorageKey };
 export const lotDefectSource = { table: 'lot_defects', storageKey: 'quality_lot_defects_v1' };
+export const ipqcSource = { table: 'ipqc_inspections', storageKey: 'quality_ipqc_inspections_v1' };
+export const qocSource = { table: 'qoc_inspections', storageKey: 'quality_qoc_inspections_v1' };
 export const lotActions = ['Tri', 'Rebut', 'Dérogation'];
 const lotDepartments = ['Injection', 'Metallisation', 'Assemblage', 'Serigraphie', 'Soudure'];
 
@@ -100,21 +102,37 @@ export function parseLotDefects(value) {
     const text = part.trim().replace(/\s+/g, ' ');
     if (!text) continue;
     if (/^\d+$/.test(text)) { pendingQuantity = text; continue; }
-    const match = text.match(/^(\d+)\s*(?:[x×:.)-]\s*|\s+)(.+)$/i);
-    const count = Number(match?.[1] ?? (pendingQuantity || 1));
+    const match = text.match(/^(\d+)\s*(?:[x×:.)-]\s*|\s+|(?=\p{L}))(.+)$/iu);
+    // A separated trailing number is a quantity; embedded identifiers (emp12) stay intact.
+    const trailing = !match && !pendingQuantity ? text.match(/^(.+?)\s+(\d+)$/u) : null;
+    const count = Number(match?.[1] ?? trailing?.[2] ?? (pendingQuantity || 1));
     pendingQuantity = '';
-    const defect = (match?.[2] || text).trim();
+    const defect = (match?.[2] || trailing?.[1] || text).trim();
     if (defect && Number.isSafeInteger(count) && count > 0) entries.push({ defect, count });
   }
   return entries;
 }
 
+// Keep the existing database format so older clients and reports remain readable.
+export function serializeLotDefects(entries) {
+  return entries.filter(({ defect, count }) => String(defect).trim() || String(count).trim()).map(({ defect, count }) => {
+    const name = String(defect).trim().replace(/\s+/g, ' ');
+    if (!name || /^[\d]/.test(name) || /[\/;\r\n]/.test(String(defect))) throw new Error('Indiquez un nom de défaut sans quantité ni séparateur.');
+    if (!/^\d+$/.test(String(count).trim()) || !Number.isSafeInteger(Number(count)) || Number(count) <= 0) throw new Error('La quantité de chaque défaut doit être un entier supérieur à zéro.');
+    return Number(count) === 1 && !/\s\d+$/.test(name) ? name : `${Number(count)} ${name}`;
+  }).join(' / ');
+}
+
 export const lotDefectKey = (defect) => defect.toLocaleLowerCase('fr').replace(/\b(rayure|frottement|bavure|particule)s\b/g, '$1');
+
+// Preserve conformity notes in saved descriptions, but never count them as defects.
+export const isConformityNote = (defect) => /^(?:ok|conforme?s?)$/i.test(String(defect).trim());
 
 export function lotDefectQuantities(rows) {
   const defects = new Map();
   for (const row of rows) {
     for (const { defect, count } of parseLotDefects(row.defect)) {
+      if (isConformityNote(defect)) continue;
       const key = lotDefectKey(defect);
       const entry = defects.get(key) || { defect, count: 0 };
       entry.count += count;

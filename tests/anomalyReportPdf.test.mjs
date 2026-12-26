@@ -11,7 +11,7 @@ test('PDF export generates a document for completely blank and partial anomaly r
   for (const fields of [{}, { root_cause: 'Réglage du moule.' }]) {
     const report = buildAnomalyReport(lot, fields);
     const original = structuredClone(report);
-    const pdf = await createAnomalyReportPdf(report, { fontBytes });
+    const pdf = await createAnomalyReportPdf(report, { fontBytes, workspaceLabel: fields.root_cause ? 'QOC' : 'LOT FQC' });
     assert.ok(pdf.getNumberOfPages() >= 1);
     assert.ok(Buffer.from(pdf.output('arraybuffer')).subarray(0, 5).equals(Buffer.from('%PDF-')));
     assert.deepEqual(report, original, 'Export does not fill or modify blank descriptions');

@@ -274,6 +274,12 @@ Les contrôles LOT sont conservés uniquement dans ce navigateur. Pour les parta
 Nouveau contrôle|New inspection|فحص جديد|新建检验|Nuovo controllo
 Modifier le contrôle|Edit inspection|تعديل الفحص|编辑检验|Modifica controllo
 Numéro de lot|Lot number|رقم الدفعة|批号|Numero lotto
+Quantité du défaut|Defect quantity|كمية العيب|缺陷数量|Quantità del difetto
+Défaut {number}|Defect {number}|العيب {number}|缺陷 {number}|Difetto {number}
+Quantité du défaut {number}|Quantity for defect {number}|كمية العيب {number}|缺陷 {number} 的数量|Quantità del difetto {number}
+Supprimer le défaut {number}|Remove defect {number}|حذف العيب {number}|删除缺陷 {number}|Rimuovi difetto {number}
+Indiquez un nom de défaut sans quantité ni séparateur.|Enter a defect name without a quantity or separator.|أدخل اسم العيب دون كمية أو فاصل.|请输入不含数量或分隔符的缺陷名称。|Indicare un nome di difetto senza quantità né separatore.
+La quantité de chaque défaut doit être un entier supérieur à zéro.|Each defect quantity must be a positive integer.|يجب أن تكون كمية كل عيب عددًا صحيحًا أكبر من صفر.|每个缺陷的数量必须为正整数。|La quantità di ogni difetto deve essere un intero maggiore di zero.
 Quantité du lot|Lot quantity|كمية الدفعة|批次数量|Quantità lotto
 Échantillonnage|Sample size|حجم العينة|抽样数量|Campionamento
 Décision|Decision|القرار|判定|Decisione
@@ -663,6 +669,18 @@ Contrôle des lots défaut|Defect lot control|مراقبة دفعات العيو
 Suivi des lots défaut et de leurs quantités par département.|Defect lot and quantity tracking by department.|متابعة دفعات العيوب وكمياتها حسب القسم.|按部门跟踪缺陷批次及数量。|Monitoraggio dei lotti difettosi e delle quantità per reparto.
 Part (%)|Share (%)|الحصة (%)|占比 (%)|Quota (%)
 Total|Total|الإجمالي|总计|Totale
+LOT FQC|LOT FQC|LOT FQC|LOT FQC|LOT FQC
+LOT REBUT|LOT REBUT|LOT REBUT|LOT REBUT|LOT REBUT
+IPQC|IPQC|IPQC|IPQC|IPQC
+QOC|QOC|QOC|QOC|QOC
+Contrôle des lots FQC|FQC lot inspection|فحص دفعات FQC|FQC 批次检验|Controllo lotti FQC
+Contrôle des lots rebut|Scrap lot inspection|فحص دفعات المرفوضات|报废批次检验|Controllo lotti scarto
+Contrôle IPQC|IPQC inspection|فحص IPQC|IPQC 检验|Controllo IPQC
+Contrôle QOC|QOC inspection|فحص QOC|QOC 检验|Controllo QOC
+Rapports QOC|QOC reports|تقارير QOC|QOC 报告|Rapporti QOC
+Suivi des défauts et de leurs quantités par département.|Track defects and their quantities by department.|تتبع العيوب وكمياتها حسب القسم.|按部门跟踪缺陷及其数量。|Monitoraggio dei difetti e delle quantità per reparto.
+Jour|Day|اليوم|日|Giorno
+Une barre par défaut, pour le département et les dates sélectionnés. Les mentions OK et conforme sont exclues.|One bar per defect for the selected department and dates. OK and conforming notes are excluded.|عمود لكل عيب للقسم والتواريخ المحددة. تُستبعد إشارات OK والمطابقة.|按所选部门和日期，每个缺陷类型显示一根柱。排除 OK 和合格记录。|Una barra per difetto, per il reparto e le date selezionati. Le indicazioni OK e conforme sono escluse.
 Une barre par lot.|One bar per lot.|عمود لكل دفعة.|每个批次一根柱。|Una barra per lotto.
 `.trim().split('\n').map((row) => row.split('|'));
 

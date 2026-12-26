@@ -23,6 +23,7 @@ test('LOT Pareto combines article, client and inclusive cross-month dates and re
           import React from 'react';
           export const ResponsiveContainer=({children})=>React.createElement('div',null,children);
           export const ComposedChart=({data,children})=>React.createElement('svg',{'data-pareto':JSON.stringify(data)},children);
+          export const BarChart=ComposedChart;
           const Empty=()=>null;
           export const Bar=Empty,CartesianGrid=Empty,Cell=Empty,LabelList=Empty,Legend=Empty,Line=Empty,ReferenceLine=Empty,Tooltip=Empty,XAxis=Empty,YAxis=Empty;
         ` }));
@@ -45,7 +46,7 @@ test('LOT Pareto combines article, client and inclusive cross-month dates and re
       node.dispatchEvent(new window.Event('change', { bubbles: true }));
     });
     const clickMode = async (text) => act(async () => [...document.querySelectorAll('button')].find((button) => button.textContent === text).click());
-    const data = () => JSON.parse(document.querySelector('[data-pareto]').getAttribute('data-pareto'));
+    const data = () => JSON.parse(document.querySelector('[data-pareto]').getAttribute('data-pareto')).map(({ share, ...entry }) => entry);
     await change('lot-pareto-reference', 'REF-1');
     await change('lot-pareto-client', 'A');
     assert.equal(document.querySelector('.lot-pareto-total dd').textContent, '3');
@@ -80,6 +81,27 @@ test('LOT Pareto combines article, client and inclusive cross-month dates and re
     assert.equal(document.querySelector('.lot-pareto-total dd').textContent, '4', 'All-history mode includes October and November even in December');
     assert.deepEqual(data(), [{ defect: 'Bavure', count: 3, cumulativePercent: 75 }, { defect: 'Rayure', count: 1, cumulativePercent: 100 }]);
     assert.deepEqual(rows, originalRows, 'Analysis leaves source controls unchanged');
+    await act(async () => root.unmount());
+    const dailyRows = [
+      lot('2026-12-26', 'Particules 103 / bavure 8 / rayures 5 / conforme 8', { department: 'Metallisation', lot_number: '1' }),
+      lot('2026-12-26', '2 particule / 3 bavures / 4 OK', { department: 'Metallisation', lot_number: '2' }),
+      lot('2026-12-25', 'Particules 138 / bavure 4', { department: 'Metallisation' }),
+      lot('2026-12-26', 'rayures 70', { department: 'Injection' }),
+    ];
+    root = createRoot(document.getElementById('root'));
+    await act(async () => root.render(React.createElement(Pareto, { rows: dailyRows, department: 'Metallisation', month: '2026-11', allHistory: true, stacked: true, today: '2026-12-26', mode: 'local', t: createTranslator('fr'), locale: 'fr-FR' })));
+    assert.equal(document.getElementById('lot-pareto-date').value, '2026-12-26');
+    assert.match(document.querySelector('.lot-section-heading p').textContent, /26\/12\/2026/);
+    assert.deepEqual(data().map(({ defect, count }) => [defect, count]), [['Particules', 105], ['bavure', 11], ['rayures', 5]], 'One bar per defect across all lots in this department and day');
+    assert.equal(document.querySelector('.lot-pareto-total dd').textContent, '121');
+    assert.equal(document.querySelector('.lot-stacked-defects'), null, 'The chart no longer groups bars by lot number');
+    assert.equal(data().at(-1).cumulativePercent, 100);
+    await change('lot-pareto-date', '2026-12-25');
+    assert.deepEqual(data().map(({ defect, count }) => [defect, count]), [['Particules', 138], ['bavure', 4]]);
+    await change('lot-pareto-department', 'Injection');
+    assert.equal(document.querySelector('[data-pareto]'), null, 'An empty department/day never falls back to another date');
+    await change('lot-pareto-date', '2026-12-26');
+    assert.deepEqual(data().map(({ defect, count }) => [defect, count]), [['rayures', 70]]);
   } finally {
     if (root) await act(async () => root.unmount());
     dom.window.close();

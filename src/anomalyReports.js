@@ -1,4 +1,4 @@
-import { lotStorageKey, readLocalLots } from './lotInspections.js';
+import { lotSource, readLocalLots } from './lotInspections.js';
 
 export const anomalyFields = [
   ['root_cause', 'Cause racine'],
@@ -31,11 +31,11 @@ export function reportStorageError(error) {
   return error;
 }
 
-export async function saveAnomalyReport(client, mode, lot, fields, storage) {
+export async function saveAnomalyReport(client, mode, lot, fields, storage, source = lotSource) {
   if (lot.decision !== 'NOK' && !lot.anomaly_report) throw new Error('Un nouveau rapport nécessite un lot NOK enregistré.');
   const report = buildAnomalyReport(lot, fields);
   if (mode === 'remote') {
-    let query = client.from('lot_inspections').update({ anomaly_report: report, updated_at: report.updated_at }).eq('id', lot.id);
+    let query = client.from(source.table).update({ anomaly_report: report, updated_at: report.updated_at }).eq('id', lot.id);
     if (lot.updated_at) query = query.eq('updated_at', lot.updated_at);
     const { data, error } = await query.select().single();
     if (error) throw reportStorageError(error);
@@ -43,11 +43,11 @@ export async function saveAnomalyReport(client, mode, lot, fields, storage) {
     return data;
   }
   if (!['local', 'missing'].includes(mode)) throw new Error('Chargement impossible');
-  const rows = readLocalLots(storage);
+  const rows = readLocalLots(storage, source.storageKey);
   const current = rows.find((row) => row.id === lot.id);
   if (!current) throw new Error('Le lot doit être enregistré avant son rapport.');
   if (current.updated_at !== lot.updated_at) throw new Error('Le contrôle a été modifié. Actualisez avant d’enregistrer le rapport.');
   const saved = { ...current, anomaly_report: report, updated_at: report.updated_at };
-  storage.setItem(lotStorageKey, JSON.stringify(rows.map((row) => row.id === lot.id ? saved : row)));
+  storage.setItem(source.storageKey, JSON.stringify(rows.map((row) => row.id === lot.id ? saved : row)));
   return saved;
 }

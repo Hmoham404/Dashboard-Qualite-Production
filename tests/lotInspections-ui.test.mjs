@@ -87,6 +87,7 @@ test('LOT saves OK/NOK controls, edits decisions, persists on reload and transfe
     assert.equal(document.getElementById('lot-action').disabled, true);
     assert.equal(document.getElementById('lot-defect').disabled, false, 'OK lots may record a defect');
     await change('lot-defect', 'Rayure');
+    await change('lot-defect-count-0', '1');
     assert.equal(document.querySelector('.lot-entry-row .lot-anomaly-button'), null, 'An OK draft does not offer a new anomaly report');
     await submit();
     assert.equal(localStorage.getItem(lotStorageKey), null, 'Invalid sample cannot be saved');
@@ -96,8 +97,9 @@ test('LOT saves OK/NOK controls, edits decisions, persists on reload and transfe
     assert.deepEqual(totals(), [1, 100, 100, 0]);
     assert.equal(JSON.parse(localStorage.getItem(lotStorageKey))[0].defect, 'Rayure');
     const pareto = () => JSON.parse(document.querySelector('.lot-pareto-analysis [data-lot-trend]').getAttribute('data-lot-trend'));
-    assert.deepEqual(pareto(), [{ defect: 'Rayure', count: 1, cumulativePercent: 100 }]);
+    assert.deepEqual(pareto(), [{ defect: 'Rayure', count: 1, cumulativePercent: 100, share: 100 }]);
     for (const [id, value] of [['lot-number', 'LOT-2'], ['lot-quantity', '200'], ['lot-sample', '20'], ['lot-decision', 'NOK'], ['lot-defect', 'Bavure']]) await change(id, value);
+    await change('lot-defect-count-0', '1');
     assert.equal(document.getElementById('lot-action').disabled, false);
     assert.ok(document.querySelector('.lot-entry-row .lot-anomaly-button'), 'Selecting NOK exposes the report button directly in the draft actions');
     await act(async () => document.querySelector('.lot-entry-row .lot-anomaly-button').click());
@@ -301,6 +303,55 @@ test('LOT saves OK/NOK controls, edits decisions, persists on reload and transfe
     await act(async () => root.render(React.createElement(LotPage, { ...props, client, readOnly: false, view: 'reports' })));
     assert.equal(document.getElementById('anomaly-root_cause').value, 'Brouillon non enregistré', 'Leaving meeting mode preserves an editing draft');
     assert.equal(JSON.stringify(remote), beforeMeeting);
+    await act(async () => root.unmount());
+    const legacy = { ...remote[0], id: 'legacy-defects', lot_number: 'LEGACY', defect: 'particules 66 /5bavures / t.b 6' };
+    localStorage.setItem('quality_lot_defects_v1', JSON.stringify([legacy]));
+    await render({ variant: 'defect' });
+    const breakdown = () => [...document.querySelectorAll('.lot-defect-values > div')].map(node => [node.querySelector('dt').textContent, node.querySelector('dd').textContent]);
+    assert.deepEqual(breakdown(), [['particules', '66'], ['bavures', '5'], ['t.b', '6']]);
+    assert.equal(JSON.parse(localStorage.getItem('quality_lot_defects_v1'))[0].defect, legacy.defect, 'Viewing old data never rewrites it');
+    await act(async () => document.querySelector('.lot-row-actions .icon-only').click());
+    assert.equal(document.getElementById('lot-defect').value, 'particules');
+    assert.equal(document.getElementById('lot-defect-count-1').value, '5');
+    await change('lot-defect-count-1', '8');
+    await act(async () => document.querySelector('.lot-add-defect').click());
+    await change('lot-defect-3', 'rayures');
+    await submit();
+    assert.match(document.querySelector('[role="alert"]').textContent, /quantité de chaque défaut/);
+    assert.equal(JSON.parse(localStorage.getItem('quality_lot_defects_v1'))[0].defect, legacy.defect);
+    await change('lot-defect-count-3', '10');
+    await act(async () => document.querySelectorAll('.lot-defect-entry button')[2].click());
+    await submit();
+    assert.equal(JSON.parse(localStorage.getItem('quality_lot_defects_v1'))[0].defect, '66 particules / 8 bavures / 10 rayures');
+    await act(async () => root.unmount());
+    await render({ variant: 'defect' });
+    assert.deepEqual(breakdown(), [['particules', '66'], ['bavures', '8'], ['rayures', '10']]);
+    assert.equal(JSON.parse(localStorage.getItem('quality_lot_defects_v1')).length, 1, 'Editing retains the existing record');
+    const fqcBeforeNewSpaces = localStorage.getItem(lotStorageKey);
+    const rebutBeforeNewSpaces = localStorage.getItem('quality_lot_defects_v1');
+    for (const [variant, label, key] of [['ipqc', 'IPQC', 'quality_ipqc_inspections_v1'], ['qoc', 'QOC', 'quality_qoc_inspections_v1']]) {
+      await act(async () => root.unmount());
+      await render({ variant });
+      assert.equal(document.querySelector('.lot-brand').textContent, label);
+      assert.equal(document.querySelector('.workspace-navigation [aria-current="page"]').getAttribute('href'), `#${variant}`);
+      assert.equal(document.querySelectorAll('.lot-row-actions').length, 0, 'New spaces start with independent records');
+      assert.equal(Boolean(document.querySelector('.lot-blocking-analysis')), variant === 'qoc', 'QOC follows FQC and IPQC follows REBUT');
+      for (const [id, value] of [['lot-work-order', 'OF-1'], ['lot-reference', 'REF-1'], ['lot-client', 'Client A'], ['lot-number', 'SAME'], ['lot-quantity', '100'], ['lot-sample', '10'], ['lot-decision', 'NOK'], ['lot-defect', 'rayures'], ['lot-defect-count-0', '4'], ['lot-action', 'Tri'], ['lot-inspector', 'A']]) await change(id, value);
+      await submit();
+      assert.equal(JSON.parse(localStorage.getItem(key))[0].defect, '4 rayures');
+      if (variant === 'qoc') {
+        await act(async () => document.querySelector('.lot-row-actions .lot-anomaly-button').click());
+        assert.equal(document.querySelector('.anomaly-report-page .lot-brand').textContent, 'QOC');
+        await change('anomaly-root_cause', 'Cause QOC indépendante');
+        await act(async () => document.querySelector('.anomaly-report-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })));
+        assert.equal(JSON.parse(localStorage.getItem(key))[0].anomaly_report.root_cause, 'Cause QOC indépendante');
+        await act(async () => root.render(React.createElement(LotPage, { ...props, variant, view: 'reports' })));
+        assert.equal(document.querySelector('.workspace-navigation [aria-current="page"]').getAttribute('href'), '#qoc-reports');
+        assert.match(document.querySelector('.report-index-table').textContent, /SAME/);
+      }
+      assert.equal(localStorage.getItem(lotStorageKey), fqcBeforeNewSpaces);
+      assert.equal(localStorage.getItem('quality_lot_defects_v1'), rebutBeforeNewSpaces);
+    }
   } finally {
     if (root) await act(async () => root.unmount());
     dom.window.close();

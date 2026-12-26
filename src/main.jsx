@@ -51,6 +51,7 @@ import DefectEvolutionDialog, { DefectBar } from './DefectEvolutionDialog.jsx';
 import { extractArticleReference, extractClientName, extractQualityNote, buildQualityNote } from './qualityNote.js';
 import { filterProductionByClient, productionClientKey, productionClients } from './productionFilters.js';
 import LotWorkspacePage from './LotWorkspacePage.jsx';
+import { lotWorkspaceRoute } from './lotWorkspaces.js';
 import MorningRoundPage from './MorningRoundPage.jsx';
 import SortingWorkspace from './SortingWorkspace.jsx';
 import SiteMeetingFrame, { SiteMeetingButton } from './SiteMeetingFrame.jsx';
@@ -393,7 +394,8 @@ function App() {
   const [meetingMode, setMeetingMode] = useState(false);
   const sheetPanelRef = useRef(null);
   const [workspaceRoute, setWorkspaceRoute] = useState(() => window.location.hash);
-  const showLotPage = ['#lot', '#reports', '#defect'].includes(workspaceRoute);
+  const lotRoute = lotWorkspaceRoute(workspaceRoute);
+  const showLotPage = Boolean(lotRoute);
   const showMorningPage = workspaceRoute === '#morning';
   useEffect(() => {
     const updatePage = () => setWorkspaceRoute(window.location.hash);
@@ -441,7 +443,7 @@ function App() {
   useEffect(() => {
     document.documentElement.lang = language;
     document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
-    document.title = showMorningPage ? `${t('Tournée Matinale')}` : showLotPage ? `${t(workspaceRoute === '#reports' ? 'Rapports d’anomalie' : workspaceRoute === '#defect' ? 'Contrôle des lots défaut' : 'Contrôle des lots')} — LOT` : t('Dashboard Qualite & Production');
+    document.title = showMorningPage ? `${t('Tournée Matinale')}` : showLotPage ? `${t(lotRoute.view === 'reports' ? 'Rapports d’anomalie' : lotRoute.workspace.title)} — ${lotRoute.workspace.label}` : t('Dashboard Qualite & Production');
     try { localStorage.setItem(languageStorageKey, language); } catch { /* Storage may be disabled. */ }
   }, [language, t, showLotPage, showMorningPage, workspaceRoute]);
 
@@ -1207,8 +1209,10 @@ function App() {
           <span className={selectedClosure ? 'month-state month-closed' : 'month-state'}>{t(selectedClosure ? 'Mois clôturé · lecture seule' : 'Mois ouvert')}</span>
         </div>
         <div className="month-actions">
-          <a className="lot-button" href="#lot">{t('LOT')}</a>
-          <a className="lot-button" href="#defect">{t('LOT Défaut')}</a>
+          <a className="lot-button" href="#lot">{t('LOT FQC')}</a>
+          <a className="lot-button" href="#defect">{t('LOT REBUT')}</a>
+          <a className="lot-button" href="#ipqc">{t('IPQC')}</a>
+          <a className="lot-button" href="#qoc">{t('QOC')}</a>
           <a className="lot-button" href="#morning">{t('Tournée Matinale')}</a>
           <button type="button" disabled={dataLoading || closingMonth} onClick={() => setReloadCount((count) => count + 1)}><RefreshCcw size={16} />{t('Actualiser')}</button>
           <button className="export-button" type="button" disabled={closingMonth || (!selectedClosure && !archiveReady)} onClick={() => exportExcel()}><FileDown size={16} />{t('Exporter le mois')}</button>
@@ -1609,7 +1613,7 @@ function App() {
         </div>
       )}
     </main>
-    {showLotPage && <LotWorkspacePage variant={workspaceRoute === '#defect' ? 'defect' : 'lot'} client={supabase} readOnly={meetingMode} view={workspaceRoute === '#reports' ? 'reports' : 'lot'} departmentOptions={departments.map((department) => department.key)} initialDepartment={activeDept}
+    {showLotPage && <LotWorkspacePage key={lotRoute.variant} variant={lotRoute.variant} client={supabase} readOnly={meetingMode} view={lotRoute.view} departmentOptions={departments.map((department) => department.key)} initialDepartment={activeDept}
       initialMonth={selectedMonth} today={today} references={references.map((reference) => reference.reference)} clients={productionClients(entries)}
       workOrders={entries.map((row) => row.work_order)} t={t} locale={locale} />}
     {showMorningPage && <MorningRoundPage client={supabase} readOnly={meetingMode} today={today} t={t} locale={locale} />}
